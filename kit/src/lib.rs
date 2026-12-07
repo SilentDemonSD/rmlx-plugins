@@ -1,4 +1,6 @@
-//! Helpers the ported plugins share: WZML-X's Python formatting, replies and buttons.
+//! Helpers the ported plugins share: WZML-X's Python formatting, replies and buttons, and Telegraph pages.
+
+pub mod telegraph;
 
 use rmlx_plugin_api::types::{Button, Reply};
 use serde_json::Value;
@@ -89,6 +91,39 @@ pub fn readable_time(mut seconds: u64) -> String {
         }
     }
     out
+}
+
+/// WZML-X's `get_readable_file_size` (`status_utils.py:133-144`): `1.50MB`.
+#[must_use]
+pub fn readable_size(bytes: f64) -> String {
+    const UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
+    if bytes == 0.0 {
+        return "0B".into();
+    }
+    if bytes < 0.0 {
+        return "Unknown".into();
+    }
+    let (mut size, mut unit) = (bytes, 0);
+    while size >= 1024.0 && unit < UNITS.len() - 1 {
+        size /= 1024.0;
+        unit += 1;
+    }
+    format!("{size:.2}{}", UNITS[unit])
+}
+
+/// `application/x-www-form-urlencoded`, for a form body or a query string.
+#[must_use]
+pub fn form(pairs: &[(&str, &str)]) -> String {
+    let encode = |text: &str| -> String {
+        text.bytes()
+            .map(|b| match b {
+                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'*' | b'-' | b'.' | b'_' => char::from(b).to_string(),
+                b' ' => "+".into(),
+                _ => format!("%{b:02X}"),
+            })
+            .collect()
+    };
+    pairs.iter().map(|(k, v)| format!("{}={}", encode(k), encode(v))).collect::<Vec<_>>().join("&")
 }
 
 /// A country's flag from its two-letter code.
