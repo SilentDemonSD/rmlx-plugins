@@ -1,0 +1,13 @@
+{"data":{"title":{"id":"tt1375666","titleText":{"text":"Inception"},"originalTitleText":{"text":"Inception"},"titleType":{"id":"movie"},
+"releaseYear":{"year":2010,"endYear":null},"releaseDate":{"day":16,"month":7,"year":2010,"country":{"text":"United States"}},
+"ratingsSummary":{"aggregateRating":8.8,"voteCount":2700000},"metacritic":{"metascore":{"score":74}},
+"primaryImage":{"url":"https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_.jpg"},
+"runtime":{"seconds":8880},
+"plot":{"plotText":{"plainText":"A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O., but his tragic past may doom the project and his team to disaster."}},
+"genres":{"genres":[{"text":"Action"},{"text":"Adventure"},{"text":"Sci-Fi"},{"text":"Thriller"}]},
+"countriesOfOrigin":{"countries":[{"id":"US","text":"United States"},{"id":"GB","text":"United Kingdom"}]},
+"spokenLanguages":{"spokenLanguages":[{"id":"en","text":"English"},{"id":"ja","text":"Japanese"},{"id":"fr","text":"French"}]},
+"akas":{"edges":[{"node":{"text":"Inception"}},{"node":{"text":"El origen"}},{"node":{"text":"INCEPTION"}},{"node":{"text":"Origen"}}]},
+"certificate":{"rating":"PG-13"},
+"primaryVideos":{"edges":[{"node":{"id":"vi2959588889"}}]},
+"principalCredits":[{"category":{"id":"director"},"credits":[{"name":{"nameText":{"text":"Christopher Nolan"}}}]},{"category":{"id":"cast"},"credits":[{"name":{"nameText":{"text":"Leonardo DiCaprio"}}},{"name":{"nameText":{"text":"Joseph Gordon-Levitt"}}}]}]}}}

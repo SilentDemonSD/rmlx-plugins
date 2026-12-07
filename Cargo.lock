@@ -665,6 +665,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "imdb"
+version = "0.0.0"
+dependencies = [
+ "plugin-kit",
+ "rmlx-plugin-api",
+ "rmlx-plugin-mock",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "indexmap"
 version = "2.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

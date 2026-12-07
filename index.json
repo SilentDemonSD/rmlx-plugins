@@ -27,6 +27,18 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
+      "id": "imdb",
+      "name": "IMDB",
+      "version": "1.0.0",
+      "author": "WZML-X",
+      "description": "Search IMDB for titles and post a formatted card",
+      "tags": [
+        "media",
+        "lookup"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "mediainfo",
       "name": "MediaInfo",
       "version": "0.1.0",

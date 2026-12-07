@@ -6,6 +6,7 @@ members = [
     "kit",
     "plugins/anilist",
     "plugins/direct_links",
+    "plugins/imdb",
     "plugins/mediainfo",
     "plugins/mydramalist",
     "plugins/nzb_search",

@@ -1,0 +1,22 @@
+query {
+  title(id: "__ID__") {
+    id
+    titleText { text }
+    originalTitleText { text }
+    titleType { id }
+    releaseYear { year endYear }
+    releaseDate { day month year country { text } }
+    ratingsSummary { aggregateRating voteCount }
+    metacritic { metascore { score } }
+    primaryImage { url }
+    runtime { seconds }
+    plot { plotText { plainText } }
+    genres { genres { text } }
+    countriesOfOrigin { countries { id text } }
+    spokenLanguages { spokenLanguages { id text } }
+    akas(first: 8) { edges { node { text } } }
+    certificate { rating }
+    primaryVideos(first: 1) { edges { node { id } } }
+    principalCredits { category { id } credits { name { nameText { text } } } }
+  }
+}

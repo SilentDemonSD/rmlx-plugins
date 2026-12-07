@@ -1,0 +1,5 @@
+query {
+  mainSearch(first: 50, options: { searchTerm: __TERM__, isExactMatch: false, type: [TITLE], titleSearchOptions: { type: [] } }) {
+    edges { node { entity { ... on Title { id titleText { text } originalTitleText { text } releaseYear { year } titleType { id } } } } }
+  }
+}

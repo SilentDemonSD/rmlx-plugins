@@ -1,0 +1,29 @@
+name = "imdb"
+version = "1.0.0"
+kind = "command"
+api = "0.1"
+description = "Search IMDB for titles and post a formatted card"
+author = "WZML-X"
+permissions = ["net:api.graphql.imdb.com"]
+
+[[commands]]
+name = "imdb"
+description = "[query] or ttxxxxxx Get IMDB info"
+usage = "/imdb <query|ttxxxxxxx>"
+pending = "<i>Searching IMDB ...</i>"
+
+[config_schema.template]
+type = "string"
+default = """<b>Title: </b> {title} [{year}]
+<b>Also Known As:</b> {aka}
+<b>Rating ⭐️:</b> <i>{rating}</i>
+<b>Release Info: </b> <a href="{url_releaseinfo}">{release_date}</a>
+<b>Genre: </b>{genres}
+<b>IMDb URL:</b> {url}
+<b>Language: </b>{languages}
+<b>Country of Origin : </b> {countries}
+
+<b>Story Line: </b><code>{plot}</code>
+
+<a href="{url_cast}">Read More ...</a>"""
+description = "HTML caption template; {title}, {year}, {rating}, {plot} and the other WZML-X fields"

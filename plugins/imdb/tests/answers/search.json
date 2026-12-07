@@ -1,0 +1,6 @@
+{"data":{"mainSearch":{"edges":[
+{"node":{"entity":{"id":"tt1375666","titleText":{"text":"Inception"},"originalTitleText":{"text":"Inception"},"releaseYear":{"year":2010},"titleType":{"id":"movie"}}}},
+{"node":{"entity":{"id":"tt5295894","titleText":{"text":"Inception: The Cobol Job"},"originalTitleText":{"text":"Inception: The Cobol Job"},"releaseYear":{"year":2010},"titleType":{"id":"video"}}}},
+{"node":{"entity":{"id":"tt12960252","titleText":{"text":"Inception"},"originalTitleText":{"text":"Inception"},"releaseYear":{"year":2014},"titleType":{"id":"short"}}}},
+{"node":{"entity":{}}}
+]}}}
