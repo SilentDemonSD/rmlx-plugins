@@ -78,6 +78,7 @@ async fn anime_character_and_manga_read_like_wzml_x() {
     );
     assert!(lelouch.text.contains("<a href=\"https://anilist.co/character/1807\">Sayoko Shinozaki</a>"));
     assert!(!lelouch.text.contains("eleventh prince"), "the spoiler stays hidden");
+    assert!(!lelouch.text.contains("<br"), "tags the markup doesn't read are dropped");
     assert_eq!(lelouch.buttons[0][0].text, "🔍 View Spoiler");
     let (toast, spoiler) = edited(&mut mock, &lelouch.buttons[0][0].data).await;
     assert_eq!(toast.as_deref(), Some("Alert !! Shh"));

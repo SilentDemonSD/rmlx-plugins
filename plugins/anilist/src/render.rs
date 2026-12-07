@@ -241,10 +241,28 @@ pub fn spoiler_of(description: &str) -> (String, &str) {
     (hidden.replace("~!", "").replace("!~", ""), visible)
 }
 
-/// `markdown(text)` without its paragraphs, with the tags §10.4's markup reads (`anilist.py:37-38`).
+/// `markdown(text)` without its paragraphs, with the tags §10.4's markup reads (`anilist.py:37-38`). Other tags
+/// (`<br>`, lists, headings) are dropped, as Telegram's HTML parser drops them for WZML-X.
 pub fn plain(text: &str) -> String {
-    let mut out = String::new();
-    html::push_html(&mut out, Parser::new(text));
-    let out = out.trim_end().replace("<p>", "").replace("</p>", "");
-    out.replace("<strong>", "<b>").replace("</strong>", "</b>").replace("<em>", "<i>").replace("</em>", "</i>")
+    let mut html = String::new();
+    html::push_html(&mut html, Parser::new(text));
+    let html = html.trim_end().replace("<strong>", "<b>").replace("</strong>", "</b>");
+    let html = html.replace("<em>", "<i>").replace("</em>", "</i>");
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html.as_str();
+    while let Some(start) = rest.find('<') {
+        out.push_str(&rest[..start]);
+        let Some(end) = rest[start..].find('>') else { break };
+        let tag = &rest[start..=start + end];
+        let name: String =
+            tag[1..].trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+        if MARKUP_TAGS.contains(&name.as_str()) {
+            out.push_str(tag);
+        }
+        rest = &rest[start + end + 1..];
+    }
+    out.push_str(rest);
+    out
 }
+
+const MARKUP_TAGS: [&str; 9] = ["b", "i", "u", "s", "code", "pre", "a", "blockquote", "tg-spoiler"];

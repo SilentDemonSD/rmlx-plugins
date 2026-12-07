@@ -40,6 +40,9 @@ fn graphql(query: &str, variables: &Value, field: &str) -> Option<Value> {
         }
     };
     let mut payload: Value = serde_json::from_slice(&response.body).ok()?;
+    for problem in payload["errors"].as_array().into_iter().flatten() {
+        log(Level::Error, &format!("anilist: {}", problem["message"].as_str().unwrap_or_default()));
+    }
     payload.get_mut("data")?.get_mut(field).map(Value::take).filter(|v| !v.is_null())
 }
 
