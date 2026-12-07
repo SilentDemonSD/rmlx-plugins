@@ -1,0 +1,35 @@
+query ($id: Int, $search: String) {
+  Media(id: $id, type: ANIME, search: $search) {
+    id
+    title { romaji english native }
+    format
+    status(version: 2)
+    description(asHtml: false)
+    startDate { year month day }
+    endDate { year month day }
+    season
+    seasonYear
+    episodes
+    duration
+    countryOfOrigin
+    source
+    hashtag
+    trailer { id site }
+    updatedAt
+    coverImage { large }
+    bannerImage
+    genres
+    synonyms
+    averageScore
+    popularity
+    trending
+    favourites
+    tags { name rank }
+    relations { edges { node { title { romaji english } format status source averageScore siteUrl } relationType } }
+    characters { edges { role node { name { full native } siteUrl } } }
+    studios { nodes { name siteUrl } }
+    externalLinks { url site }
+    reviews { nodes { summary score siteUrl user { name } } }
+    siteUrl
+  }
+}

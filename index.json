@@ -3,6 +3,18 @@
   "updated": "2026-12-07",
   "plugins": [
     {
+      "id": "anilist",
+      "name": "AniList",
+      "version": "1.0.0",
+      "author": "WZML-X",
+      "description": "Search AniList for anime, characters and manga",
+      "tags": [
+        "anime",
+        "lookup"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "direct_links",
       "name": "Direct Links",
       "version": "0.1.0",

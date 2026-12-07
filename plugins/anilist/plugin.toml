@@ -1,0 +1,40 @@
+name = "anilist"
+version = "1.0.0"
+kind = "command"
+api = "0.1"
+description = "Search AniList for anime, characters and manga"
+author = "WZML-X"
+permissions = ["net:graphql.anilist.co", "net:img.anili.st"]
+
+[[commands]]
+name = "anime"
+aliases = ["anilist"]
+description = "[query] Search AniList for an anime"
+usage = "/anime <name or id>"
+
+[[commands]]
+name = "character"
+description = "[query] Search AniList for a character"
+usage = "/character <name>"
+
+[[commands]]
+name = "manga"
+description = "[query] Search AniList for a manga"
+usage = "/manga <name>"
+
+[[commands]]
+name = "animehelp"
+description = "How to use the anime commands"
+usage = "/animehelp"
+
+[config_schema.anime_template]
+type = "string"
+default = ""
+description = "HTML caption template. Leave empty for the built-in one."
+
+[config_schema.description_limit]
+type = "integer"
+default = 500
+min = 100
+max = 2000
+description = "How much of the synopsis to keep"

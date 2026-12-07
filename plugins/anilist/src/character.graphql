@@ -1,0 +1,8 @@
+query ($id: Int, $search: String) {
+  Character(id: $id, search: $search) {
+    id
+    name { full native }
+    image { large }
+    description
+  }
+}

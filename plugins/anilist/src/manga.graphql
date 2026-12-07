@@ -1,0 +1,12 @@
+query ($search: String) {
+  Media(type: MANGA, search: $search) {
+    id
+    title { romaji native }
+    description(asHtml: false)
+    startDate { year }
+    status
+    siteUrl
+    averageScore
+    genres
+  }
+}
