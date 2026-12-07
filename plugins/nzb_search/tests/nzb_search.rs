@@ -39,6 +39,11 @@ async fn hydra_results_land_on_a_telegraph_page() {
         .answers
         .push(post("https://api.telegra.ph/createPage", r#"{"ok":true,"result":{"path":"Results-12-07"}}"#));
 
+    mock.fakes.settings.insert("hydra_api_key".into(), Value::Text("secret-key".into()));
+    let down = mock.invoke(&search("big loud"), None).await.unwrap().unwrap();
+    assert!(down.text.starts_with("<b>Search failed:</b>") && !down.text.contains("secret-key"), "{}", down.text);
+    mock.fakes.settings.insert("hydra_api_key".into(), Value::Text("k".into()));
+
     let none = mock.invoke(&search("nothing"), None).await.unwrap().unwrap();
     assert_eq!(none.text, "No results found.");
 

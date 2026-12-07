@@ -35,4 +35,11 @@ async fn a_replied_file_gets_a_mediainfo_page() {
     let reply = mock.invoke(&mediainfo(""), Some(&media)).await.unwrap().unwrap();
     assert_eq!(reply.text, "<b>MediaInfo:</b>\n\n➲ <b>Link :</b> https://graph.org/MediaInfo-X-12-07");
     assert_eq!(mock.fakes.runs, [("mediainfo".to_owned(), vec![media.display().to_string()])]);
+
+    let range = [("content-range".to_owned(), "bytes 0-3/734003200".to_owned())];
+    let file = Answer { headers: range.into(), ..post("https://files.test/v/Dune.mkv", "Eß£") };
+    mock.fakes.answers.push(Answer { method: Method::Get, ..file });
+    let linked = mock.invoke(&mediainfo("https://files.test/v/Dune.mkv"), None).await.unwrap().unwrap();
+    assert_eq!(linked.text, reply.text);
+    assert_eq!(std::fs::read_dir(&mock.fakes.data_folder).unwrap().count(), 0);
 }

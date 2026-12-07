@@ -10,7 +10,7 @@ use rmlx_plugin_api::config::{self, Value};
 use rmlx_plugin_api::http::Request;
 use rmlx_plugin_api::log::{self, Level};
 use rmlx_plugin_api::markup::Text;
-use rmlx_plugin_api::types::{ButtonPress, Error, Invocation, Reply, Response};
+use rmlx_plugin_api::types::{ButtonPress, Error, ErrorKind, Invocation, Reply, Response};
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3";
 
@@ -38,11 +38,15 @@ fn search(query: &str) -> Result<Vec<Item>, String> {
     let key = setting("hydra_api_key");
     let params = form(&[("apikey", &key), ("t", "search"), ("q", query), ("limit", "50")]);
     let url = format!("{}/api?{params}", base.trim_end_matches('/'));
-    let response = Request::get(&url)
-        .header("User-Agent", USER_AGENT)
-        .timeout(Duration::from_secs(15))
-        .send()
-        .map_err(|e| e.detail)?;
+    let response =
+        Request::get(&url).header("User-Agent", USER_AGENT).timeout(Duration::from_secs(15)).send().map_err(
+            |e| match e.kind {
+                ErrorKind::Timeout => "NZBHydra connection timed out".to_owned(),
+                // The detail names the URL, which carries the API key.
+                _ if key.is_empty() => e.detail,
+                _ => e.detail.replace(&params, "…").replace(&key, "…"),
+            },
+        )?;
     let content = response.text();
     if response.status != 200 {
         let head: String = content.chars().take(300).collect();

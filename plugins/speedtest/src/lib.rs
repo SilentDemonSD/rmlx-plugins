@@ -37,6 +37,9 @@ enum Fail {
     Other(String),
 }
 
+/// Short, so five unreachable servers' three pings each fit the call's time.
+const PING_TIMEOUT: Duration = Duration::from_secs(3);
+
 fn get(url: &str) -> Request {
     Request::get(url).header("Cache-Control", "no-cache").timeout(TIMEOUT)
 }
@@ -71,7 +74,7 @@ fn best(servers: Vec<Server>) -> Result<(Server, f64), Fail> {
     for server in servers {
         let url = format!("{}/latency.txt", dirname(&server.url));
         let total: f64 = (0..3)
-            .map(|_| match get(&url).send() {
+            .map(|_| match get(&url).timeout(PING_TIMEOUT).send() {
                 Ok(r) if r.status == 200 && r.body.starts_with(b"test=test") => r.elapsed_ms as f64 / 1000.0,
                 _ => NO_ANSWER,
             })
