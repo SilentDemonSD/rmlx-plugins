@@ -8,6 +8,10 @@ that runs in the bot's plugin host and reaches only what its `plugin.toml` asks 
 | Plugin | What it does | Permissions |
 |---|---|---|
 | `direct_links` | Turns file-host links (MediaFire, Gofile, TeraBox, 1fichier and more) into direct downloads, as WZML-X's direct-link generator does | `net:` each site it reads, listed in its `plugin.toml`; `fs:plugin-data` for the `hxfile.txt` and `terabox.txt` cookie files |
+| `mediainfo` | `/mediainfo` (`/mi`): MediaInfo of a replied file or a link's first 10 MB, on a Telegraph page | `run:mediainfo`, `fs:plugin-data`, `net:*` |
+| `nzb_search` | `/nzbsearch` (`/ns`): searches Hydra and lists the results on a Telegraph page | `net:*` |
+| `shortener_bypass` | Resolves ouo.io and ouo.press links for mirror and leech | `net:ouo.io`, `net:*.ouo.io` |
+| `speedtest` | `/speedtest` (`/spt`): speedtest.net's test and result card | `net:*` |
 
 ## Installing
 

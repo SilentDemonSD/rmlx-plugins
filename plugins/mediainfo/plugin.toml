@@ -1,0 +1,18 @@
+name = "mediainfo"
+version = "0.1.0"
+kind = "command"
+api = "0.1"
+description = "Read MediaInfo of a replied media or a direct link"
+author = "RMLX"
+requires = ["mediainfo"]
+# A link may be on any host; the page goes to api.telegra.ph.
+permissions = ["run:mediainfo", "fs:plugin-data", "net:*"]
+
+[[commands]]
+name = "mediainfo"
+aliases = ["mi"]
+description = "[reply/link] Get MediaInfo of the Target Media"
+usage = "/mediainfo <reply|link>"
+pending = "<i>Generating MediaInfo...</i>"
+# WZML-X reads a file up to 50 MB whole, else its first 5 chunks of 1 MiB (mediainfo.py:41-47).
+attachment = { whole_up_to = 50000000, head = 5242880 }

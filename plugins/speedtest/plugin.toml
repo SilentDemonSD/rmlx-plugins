@@ -1,0 +1,15 @@
+name = "speedtest"
+version = "0.1.0"
+kind = "command"
+api = "0.1"
+description = "Measure the server's network speed"
+author = "RMLX"
+# speedtest.net's servers are hosts of their own, picked from its list at run time.
+permissions = ["net:*"]
+
+[[commands]]
+name = "speedtest"
+aliases = ["spt"]
+description = "Run a network speed test"
+usage = "/speedtest"
+pending = "<i>Initiating Speedtest...</i>"

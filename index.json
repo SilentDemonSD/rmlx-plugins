@@ -13,6 +13,54 @@
         "download"
       ],
       "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
+      "id": "mediainfo",
+      "name": "MediaInfo",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Read MediaInfo of a replied media or a direct link",
+      "tags": [
+        "media",
+        "utility"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
+      "id": "nzb_search",
+      "name": "NZB Search",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Search Usenet indexers through Hydra",
+      "tags": [
+        "usenet",
+        "search"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
+      "id": "shortener_bypass",
+      "name": "Shortener Bypass",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Bypass ouo.io and ouo.press short links",
+      "tags": [
+        "resolver",
+        "links"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
+      "id": "speedtest",
+      "name": "Speedtest",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Measure the server's network speed",
+      "tags": [
+        "utility",
+        "network"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
     }
   ]
 }

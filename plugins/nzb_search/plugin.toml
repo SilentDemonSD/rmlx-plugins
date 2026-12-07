@@ -1,0 +1,24 @@
+name = "nzb_search"
+version = "0.1.0"
+kind = "command"
+api = "0.1"
+description = "Search Usenet indexers through Hydra"
+author = "RMLX"
+# hydra_url is the owner's own instance, on any public host.
+permissions = ["net:*"]
+
+[[commands]]
+name = "nzbsearch"
+aliases = ["ns"]
+description = "[query] Search Usenet indexers"
+usage = "/nzbsearch <query>"
+pending = "Searching..."
+
+[config_schema.hydra_url]
+type = "string"
+description = "NZBHydra address, such as https://hydra.example.com"
+
+[config_schema.hydra_api_key]
+type = "string"
+description = "NZBHydra API key"
+secret = true
