@@ -1,0 +1,111 @@
+#![cfg(test)]
+
+use std::path::Path;
+
+use rmlx_plugin_mock::http::Method;
+use rmlx_plugin_mock::types::{DirectFile, Resolved, Source};
+use rmlx_plugin_mock::{Answer, Mock, build};
+
+const PASSWORD: &str = "\n<b>This link requires a password!</b>\n- Insert <b>::</b> after the link and write the \
+                        password after the sign.\n\n<b>Example:</b> link::my password\n";
+
+fn mock() -> Mock {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let wasm = build(&dir.join("../../Cargo.toml"), "direct_links").unwrap();
+    Mock::load(&wasm, &std::fs::read_to_string(dir.join("plugin.toml")).unwrap()).unwrap()
+}
+
+fn answer(mock: &mut Mock, method: Method, url: &str, body: &str) {
+    let body = body.as_bytes().to_vec();
+    mock.fakes.answers.push(Answer { method, url: url.into(), status: 200, headers: Vec::new(), body });
+}
+
+/// The files, or the error the task would show.
+async fn resolve(mock: &mut Mock, link: &str) -> Result<Vec<DirectFile>, String> {
+    match mock.resolve(&Source::Url(link.into())).await.unwrap() {
+        Ok(resolution) => match resolution.resolved {
+            Resolved::Direct(files) => Ok(files),
+            other => panic!("not direct: {other:?}"),
+        },
+        Err(error) => Err(error.detail),
+    }
+}
+
+fn urls(files: &[DirectFile]) -> Vec<&str> {
+    files.iter().map(|f| f.url.as_str()).collect()
+}
+
+#[tokio::test]
+async fn a_locked_page_asks_for_the_password_and_gives_its_link_with_it() {
+    let mut mock = mock();
+    let page = "https://www.mediafire.com/file/abc/f.zip/file";
+    answer(&mut mock, Method::Get, page, r#"<div class="passwordPrompt"><form method="post"></form></div>"#);
+    let link = "https://download1234.mediafire.com/abc/def/f.zip";
+    let unlocked = format!(r#"<a class="input popsok" aria-label="Download file" href="{link}" id="downloadButton">"#);
+    answer(&mut mock, Method::Post, page, &unlocked);
+
+    assert_eq!(resolve(&mut mock, &format!("{page}?dkey=x")).await.unwrap_err(), format!("ERROR: {PASSWORD}"));
+    assert_eq!(urls(&resolve(&mut mock, &format!("{page}?dkey=x::pw")).await.unwrap()), [link]);
+}
+
+#[tokio::test]
+async fn a_form_post_gives_the_link() {
+    let mut mock = mock();
+    let page = r#"<form id="dl-form" action="/download/abc" method='post'>
+        <input type="hidden" id="dl-token" name="token" value="t&amp;k"></form>"#;
+    answer(&mut mock, Method::Get, "https://krakenfiles.com/view/abc/file.html", page);
+    let reply = r#"{"status":"ok","url":"https://s1.krakenfiles.com/f.zip"}"#;
+    answer(&mut mock, Method::Post, "https://krakenfiles.com/download/abc", reply);
+
+    let files = resolve(&mut mock, "https://krakenfiles.com/view/abc/file.html").await.unwrap();
+    assert_eq!(urls(&files), ["https://s1.krakenfiles.com/f.zip"]);
+    mock.check_resolver(&Source::Url("https://krakenfiles.com/view/abc/file.html".into())).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_folder_gives_each_file_with_its_path_and_the_token_cookie() {
+    let mut mock = mock();
+    answer(&mut mock, Method::Post, "https://api.gofile.io/accounts", r#"{"status":"ok","data":{"token":"T"}}"#);
+    let root = r#"{"status":"ok","data":{"type":"folder","name":"Show","children":{
+        "1":{"type":"file","name":"a.mkv","link":"https://store1.gofile.io/a.mkv","size":10},
+        "2":{"type":"folder","name":"Extras","public":true,"id":"def"},
+        "3":{"type":"folder","name":"Hidden","public":false,"id":"no"}}}}"#;
+    answer(&mut mock, Method::Get, "https://api.gofile.io/contents/abc?cache=true", root);
+    let extras = r#"{"status":"ok","data":{"type":"folder","name":"Extras","children":{
+        "4":{"type":"file","name":"b.mkv","link":"https://store1.gofile.io/b.mkv","size":"20"}}}}"#;
+    answer(&mut mock, Method::Get, "https://api.gofile.io/contents/def?cache=true", extras);
+
+    let files = resolve(&mut mock, "https://gofile.io/d/abc").await.unwrap();
+    let got: Vec<_> = files.iter().map(|f| (f.path.as_deref(), f.name.as_deref(), f.url.as_str(), f.size)).collect();
+    assert_eq!(
+        got,
+        [
+            (Some("Show"), Some("a.mkv"), "https://store1.gofile.io/a.mkv", Some(10)),
+            (Some("Show/Extras"), Some("b.mkv"), "https://store1.gofile.io/b.mkv", Some(20)),
+        ]
+    );
+    assert!(files.iter().all(|f| f.headers == [("Cookie".to_owned(), "accountToken=T".to_owned())]));
+}
+
+#[tokio::test]
+async fn a_cookie_file_in_the_data_folder_is_sent() {
+    let mut mock = mock();
+    let link = "https://hxfile.co/abc.html";
+    assert_eq!(resolve(&mut mock, link).await.unwrap_err(), "ERROR: hxfile.txt (cookies) Not Found!");
+
+    let jar = "# Netscape HTTP Cookie File\n#HttpOnly_.hxfile.co\tTRUE\t/\tTRUE\t0\txfss\tsecret\n";
+    std::fs::write(mock.fakes.data_folder.join("hxfile.txt"), jar).unwrap();
+    answer(&mut mock, Method::Post, "https://hxfile.co/abc", r#"<a class="btn btn-dow" href="https://s.hxfile.co/f">"#);
+    let files = resolve(&mut mock, link).await.unwrap();
+    assert_eq!(urls(&files), ["https://s.hxfile.co/f"]);
+    assert_eq!(files[0].headers, [("Referer".to_owned(), "https://hxfile.co/abc".to_owned())]);
+}
+
+#[tokio::test]
+async fn a_dead_site_says_so_and_an_unknown_one_keeps_the_link() {
+    let mut mock = mock();
+    assert_eq!(resolve(&mut mock, "https://uptobox.com/abc").await.unwrap_err(), "ERROR: R.I.P uptobox.com");
+    let unknown = resolve(&mut mock, "https://example.com/abc").await.unwrap_err();
+    assert_eq!(unknown, "No Direct link function found for https://example.com/abc");
+    assert!(mock.fakes.requests.is_empty());
+}

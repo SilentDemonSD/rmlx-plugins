@@ -4,6 +4,7 @@
 resolver = "3"
 members = [
     "kit",
+    "plugins/direct_links",
 ]
 
 [workspace.package]

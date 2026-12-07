@@ -1,5 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/SilentDemonSD/WZML-X/wzv3-dev/plugins/index.schema.json",
   "updated": "2026-12-07",
-  "plugins": []
+  "plugins": [
+    {
+      "id": "direct_links",
+      "name": "Direct Links",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Turn file-host links into direct downloads, as WZML-X's direct-link generator does",
+      "tags": [
+        "resolver",
+        "download"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    }
+  ]
 }

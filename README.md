@@ -7,6 +7,7 @@ that runs in the bot's plugin host and reaches only what its `plugin.toml` asks 
 
 | Plugin | What it does | Permissions |
 |---|---|---|
+| `direct_links` | Turns file-host links (MediaFire, Gofile, TeraBox, 1fichier and more) into direct downloads, as WZML-X's direct-link generator does | `net:` each site it reads, listed in its `plugin.toml`; `fs:plugin-data` for the `hxfile.txt` and `terabox.txt` cookie files |
 
 ## Installing
 
