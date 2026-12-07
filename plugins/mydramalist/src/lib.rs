@@ -174,6 +174,7 @@ fn drama_fields(drama: &Value, synopsis_limit: usize) -> Vec<(&'static str, Stri
 }
 
 /// `mdl:drama:<slug>`, or the slug's MyDramaList id when the slug would pass Telegram's 64 bytes.
+/// ponytail: assumes kuryana's `/id/<n>` takes the bare id as it takes `<n>-<name>`; unverified while kuryana is down.
 fn pick(slug: &str) -> String {
     let data = format!("mydramalist:drama:{slug}");
     if data.len() <= MAX_DATA { data } else { format!("mydramalist:drama:{}", slug.split('-').next().unwrap_or(slug)) }
