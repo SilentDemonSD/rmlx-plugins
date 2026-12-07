@@ -109,3 +109,27 @@ async fn a_dead_site_says_so_and_an_unknown_one_keeps_the_link() {
     assert_eq!(unknown, "No Direct link function found for https://example.com/abc");
     assert!(mock.fakes.requests.is_empty());
 }
+
+#[tokio::test]
+async fn a_video_api_needs_its_key_and_a_quality() {
+    use rmlx_plugin_mock::manifest::Value;
+
+    let mut mock = mock();
+    let link = "https://filelions.to/v/abc";
+    assert_eq!(
+        resolve(&mut mock, link).await.unwrap_err(),
+        "ERROR: API is not provided get it from https://filelions.to"
+    );
+
+    mock.fakes.settings.insert("filelion_api".into(), Value::Text("K".into()));
+    let versions = r#"{"status":200,"result":{"versions":[
+        {"name":"n","url":"https://cdn.example/n.mp4"},{"name":"h","url":"https://cdn.example/h.mp4"}]}}"#;
+    answer(&mut mock, Method::Get, "https://vidhideapi.com/api/file/direct_link?key=K&file_code=abc&hls=1", versions);
+    let asked = resolve(&mut mock, link).await.unwrap_err();
+    assert_eq!(
+        asked,
+        "ERROR: \nProvide a quality to download the video\nAvailable Quality:\nNormal \
+         <code>https://filelions.to/abc_n</code>\nHD <code>https://filelions.to/abc_h</code>"
+    );
+    assert_eq!(urls(&resolve(&mut mock, &format!("{link}_h")).await.unwrap()), ["https://cdn.example/h.mp4"]);
+}

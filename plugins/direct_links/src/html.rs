@@ -110,6 +110,15 @@ impl<'a> Tag<'a> {
         let lower = self.rest.to_ascii_lowercase();
         &self.rest[..lower.find(&close).unwrap_or(self.rest.len())]
     }
+
+    /// The text nodes inside the element, as XPath's `text()[n]` counts them (`n` from 1).
+    pub fn text_node(&self, name: &str, n: usize) -> Option<String> {
+        let nodes = self.inner(name).split('<').enumerate().filter_map(|(i, part)| {
+            let text = if i == 0 { part } else { part.split_once('>')?.1 };
+            (!text.is_empty()).then_some(text)
+        });
+        nodes.map(decode).nth(n.checked_sub(1)?)
+    }
 }
 
 /// The entities pages put in links and names.

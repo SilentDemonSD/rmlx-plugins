@@ -3,7 +3,7 @@
 //! which keeps the link.
 
 use crate::out::Files;
-use crate::sites::{forms, gofile, hosts, linkbox, mediafire, protected, terabox};
+use crate::sites::{cloud, forms, gofile, hosts, linkbox, mediafire, protected, terabox, video};
 use crate::web::{self, Out};
 
 const TERABOX: &[&str] = &[
@@ -24,6 +24,57 @@ const TERABOX: &[&str] = &[
     "teraboxshare.com",
     "terafileshare.com",
     "terabox.club",
+];
+
+const DOODS: &[&str] = &[
+    "dood.watch",
+    "doodstream.com",
+    "dood.to",
+    "dood.so",
+    "dood.cx",
+    "dood.la",
+    "dood.ws",
+    "dood.sh",
+    "doodstream.co",
+    "dood.pm",
+    "dood.wf",
+    "dood.re",
+    "dood.video",
+    "dooood.com",
+    "dood.yt",
+    "doods.yt",
+    "dood.stream",
+    "doods.pro",
+    "ds2play.com",
+    "d0o0d.com",
+    "ds2video.com",
+    "do0od.com",
+    "d000d.com",
+];
+
+const STREAMTAPE: &[&str] = &[
+    "streamtape.com",
+    "streamtape.co",
+    "streamtape.cc",
+    "streamtape.to",
+    "streamtape.net",
+    "streamta.pe",
+    "streamtape.xyz",
+];
+
+const FILELIONS: &[&str] = &[
+    "filelions.co",
+    "filelions.site",
+    "filelions.live",
+    "filelions.to",
+    "mycloudz.cc",
+    "cabecabean.lol",
+    "filelions.online",
+    "embedwish.com",
+    "kitabmarkaz.xyz",
+    "wishfast.top",
+    "streamwish.to",
+    "kissmovies.net",
 ];
 
 const LINKBOX: &[&str] = &["linkbox.to", "lbx.to", "teltobx.net", "telbx.net", "linkbox.cloud"];
@@ -52,7 +103,9 @@ pub fn resolve(link: &str) -> Out<Files> {
     let Some(domain) = web::host(link) else { return Err("ERROR: Invalid URL".into()) };
     let has = |x: &str| domain.contains(x);
     let any = |xs: &[&str]| xs.iter().any(|x| domain.contains(x));
-    if has("devuploads") {
+    if link.contains("yadi.sk") || link.contains("disk.yandex.") {
+        cloud::yandex_disk(link)
+    } else if has("devuploads") {
         forms::devuploads(link)
     } else if has("uploadhaven") {
         forms::uploadhaven(link)
@@ -64,10 +117,14 @@ pub fn resolve(link: &str) -> Out<Files> {
         mediafire::mediafire(link)
     } else if has("osdn.net") {
         hosts::osdn(link)
+    } else if has("sourceforge.net") {
+        cloud::sourceforge(link)
     } else if has("github.com") {
         hosts::github(link)
     } else if has("hxfile.co") {
         hosts::hxfile(link)
+    } else if has("1drv.ms") {
+        cloud::onedrive(link)
     } else if any(&["pixeldrain.com", "pixeldra.in"]) {
         hosts::pixeldrain(link)
     } else if has("racaty") {
@@ -86,14 +143,32 @@ pub fn resolve(link: &str) -> Out<Files> {
         hosts::tmpsend(link)
     } else if has("easyupload.io") {
         protected::easyupload(link)
+    } else if has("streamvid.net") {
+        video::streamvid(link)
+    } else if has("u.pcloud.link") {
+        cloud::pcloud(link)
     } else if has("qiwi.gg") {
         hosts::qiwi(link)
     } else if has("berkasdrive.com") {
         hosts::berkasdrive(link)
+    } else if has("swisstransfer.com") {
+        cloud::swisstransfer(link)
+    } else if has("instagram.com") {
+        cloud::instagram(link)
     } else if any(&["akmfiles.com", "akmfls.xyz"]) {
         hosts::akmfiles(link)
+    } else if any(DOODS) {
+        video::doods(link)
+    } else if any(STREAMTAPE) {
+        video::streamtape(link)
+    } else if any(&["wetransfer.com", "we.tl"]) {
+        cloud::wetransfer(link)
     } else if any(TERABOX) {
         terabox::terabox(link)
+    } else if any(FILELIONS) {
+        video::filelions_and_streamwish(link)
+    } else if any(&["streamhub.ink", "streamhub.to"]) {
+        video::streamhub(link)
     } else if any(LINKBOX) {
         linkbox::linkbox(link)
     } else if any(RIP) {

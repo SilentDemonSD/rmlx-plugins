@@ -1,5 +1,6 @@
 //! One function per site, grouped by how the site hands out its link.
 
+pub mod cloud;
 pub mod forms;
 pub mod gofile;
 pub mod hosts;
@@ -7,6 +8,7 @@ pub mod linkbox;
 pub mod mediafire;
 pub mod protected;
 pub mod terabox;
+pub mod video;
 
 use regex_lite::Regex;
 

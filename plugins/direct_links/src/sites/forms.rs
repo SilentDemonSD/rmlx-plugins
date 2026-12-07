@@ -12,10 +12,10 @@ use crate::web::{Out, Session, form_request};
 /// A form's fields as Python's `{i.get("name"): i.get("value")}`: a later name replaces an earlier one's value, and
 /// `requests` leaves out a field with no value.
 #[derive(Debug, Default)]
-struct Fields(Vec<(String, String)>);
+pub(super) struct Fields(Vec<(String, String)>);
 
 impl Fields {
-    fn of<'a>(inputs: impl Iterator<Item = Tag<'a>>) -> Self {
+    pub(super) fn of<'a>(inputs: impl Iterator<Item = Tag<'a>>) -> Self {
         let mut fields = Self::default();
         for input in inputs {
             if let (Some(name), Some(value)) = (input.attr("name"), input.attr("value")) {
@@ -36,7 +36,7 @@ impl Fields {
         self.0.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
     }
 
-    fn pairs(&self) -> Vec<(&str, &str)> {
+    pub(super) fn pairs(&self) -> Vec<(&str, &str)> {
         self.0.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect()
     }
 }
