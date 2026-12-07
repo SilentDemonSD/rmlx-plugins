@@ -1,0 +1,38 @@
+# rmlx-plugins
+
+The official [RMLX](https://github.com/SilentDemonSD/RMLX) plugins. Each is a WebAssembly component (`wasm32-wasip2`)
+that runs in the bot's plugin host and reaches only what its `plugin.toml` asks for and the owner approved.
+
+## Plugins
+
+| Plugin | What it does | Permissions |
+|---|---|---|
+
+## Installing
+
+From the bot, `/plugins`: the marketplace lists this repository's `index.json`. Or install from GitHub with
+`SilentDemonSD/rmlx-plugins` and the plugin's name, or `SilentDemonSD/rmlx-plugins@<plugin>-v<version>` for one
+release. While the repository is private the bot needs `PLUGIN_GITHUB_TOKEN`. A new plugin starts disabled: the owner
+approves its permissions, enables it, and it loads at `/restart`.
+
+## Layout
+
+One folder per plugin under `plugins/`. The folder, the package, `plugin.toml`'s `name` and the `index.json` `id` are
+the same word (`[a-z][a-z0-9_]{1,31}`). Each plugin has one test in `tests/`, run on `rmlx-plugin-mock` against
+recorded answers.
+
+Adding a plugin: its folder, its line in the workspace `members`, an `index.json` entry with
+`"repo": "SilentDemonSD/rmlx-plugins"`, and a row in the table above. `kit/` holds what the ports share: WZML-X's
+Python formatting (`fill`, `capitalize`, `readable_time`, …) and reply and button helpers.
+
+## Building
+
+```sh
+just check             # fmt, clippy, the wasm build and every test
+just dist <plugin>     # dist/<plugin>/: <plugin>.wasm, <plugin>.plugin.toml, SHA256SUMS
+just release <plugin>  # tags <plugin>-v<version> and publishes those files with gh
+```
+
+The RMLX crates come from the private RMLX repository by git (`.cargo/config.toml` lets cargo use the local git
+credential) until they are on crates.io. The workflows in `.github/` run once the repository is public; until then
+releases are built by hand with `just release`.

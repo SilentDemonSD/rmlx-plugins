@@ -1,0 +1,6 @@
+# Tests are exempt from the workspace's unwrap/expect/panic/dbg/print denies (contributing.md §2.4).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+allow-print-in-tests = true
