@@ -39,6 +39,18 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
+      "id": "mydramalist",
+      "name": "MyDramaList",
+      "version": "1.0.0",
+      "author": "WZML-X",
+      "description": "Search MyDramaList for dramas and movies",
+      "tags": [
+        "media",
+        "lookup"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "nzb_search",
       "name": "NZB Search",
       "version": "0.1.0",

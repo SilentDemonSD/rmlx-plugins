@@ -1,0 +1,33 @@
+name = "mydramalist"
+version = "1.0.0"
+kind = "command"
+api = "0.1"
+description = "Search MyDramaList for dramas and movies"
+author = "WZML-X"
+permissions = ["net:kuryana.vercel.app"]
+
+[[commands]]
+name = "mdl"
+aliases = ["mydramalist"]
+description = "[query] Search MyDramaList"
+usage = "/mdl <drama or movie name>"
+pending = "<i>Searching MyDramaList…</i>"
+
+[config_schema.template]
+type = "string"
+default = ""
+description = "HTML caption template. Leave empty for the built-in one."
+
+[config_schema.synopsis_limit]
+type = "integer"
+default = 300
+min = 100
+max = 1200
+description = "How much of the story line to keep"
+
+[config_schema.results]
+type = "integer"
+default = 8
+min = 3
+max = 20
+description = "How many search results to list"
