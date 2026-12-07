@@ -25,6 +25,9 @@ fn graphql(query: String) -> Option<Value> {
         }
     };
     let mut payload: Value = serde_json::from_slice(&response.body).ok()?;
+    for problem in payload["errors"].as_array().into_iter().flatten() {
+        log(Level::Error, &format!("imdb: {}", problem["message"].as_str().unwrap_or_default()));
+    }
     payload.get_mut("data").map(Value::take)
 }
 
