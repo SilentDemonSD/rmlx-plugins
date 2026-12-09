@@ -15,7 +15,6 @@ that runs in the bot's plugin host and reaches only what its `plugin.toml` asks 
 | `mediainfo` | `/mediainfo` (`/mi`): MediaInfo of a replied file or a link's first 10 MB, on a Telegraph page; read in-process by [revelo](https://github.com/vbasky/revelo) (BSD-2-Clause), MediaInfoLib's pure-Rust port | `net:*` |
 | `mydramalist` | `/mdl` (`/mydramalist`): results, then a card | `net:kuryana.vercel.app` |
 | `nzb_search` | `/nzbsearch` (`/ns`): searches Hydra and lists the results on a Telegraph page | `net:*` |
-| `shortener_bypass` | Resolves ouo.io and ouo.press links for mirror and leech | `net:ouo.io`, `net:*.ouo.io` |
 | `speedtest` | `/speedtest` (`/spt`): speedtest.net's test and result card | `net:*` |
 
 ## Installing

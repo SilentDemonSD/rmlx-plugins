@@ -99,18 +99,6 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
-      "id": "shortener_bypass",
-      "name": "Shortener Bypass",
-      "version": "0.1.0",
-      "author": "RMLX",
-      "description": "Bypass ouo.io and ouo.press short links",
-      "tags": [
-        "resolver",
-        "links"
-      ],
-      "repo": "SilentDemonSD/rmlx-plugins"
-    },
-    {
       "id": "speedtest",
       "name": "Speedtest",
       "version": "0.1.0",
