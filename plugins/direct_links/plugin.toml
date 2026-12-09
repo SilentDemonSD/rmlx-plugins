@@ -1,7 +1,7 @@
 name = "direct_links"
 version = "0.1.0"
 kind = "resolver"
-api = "0.1"
+api = "0.2"
 description = "Direct links from file hosts, as WZML-X's direct-link generator makes them"
 author = "RMLX"
 # fs:plugin-data: the hxfile.txt and terabox.txt cookie files the owner puts there.

@@ -1,7 +1,7 @@
 name = "mydramalist"
 version = "1.0.0"
 kind = "command"
-api = "0.1"
+api = "0.2"
 description = "Search MyDramaList for dramas and movies"
 author = "WZML-X"
 permissions = ["net:kuryana.vercel.app"]

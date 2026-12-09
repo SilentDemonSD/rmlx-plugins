@@ -111,7 +111,7 @@ fn ouo(link: &str) -> Result<String, Error> {
     if token.is_empty() {
         return Err(fail("ERROR: ouo: _token not found on /go/ page"));
     }
-    let last = session.send(post(&final_url, &go_url, &[("_token", &token), ("x-token", "")]))?;
+    let last = session.send(post(&final_url, &go_url, &[("_token", &token), ("x-token", "")]).no_follow())?;
     let location = last.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("location")).map_or("", |(_, v)| v);
     if last.status != 302 || location.is_empty() {
         return Err(fail(format!("ERROR: ouo: /xreallcygo/ status {} (location='{location}')", last.status)));

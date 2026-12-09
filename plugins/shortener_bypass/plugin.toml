@@ -1,7 +1,7 @@
 name = "shortener_bypass"
 version = "0.1.0"
 kind = "resolver"
-api = "0.1"
+api = "0.2"
 description = "Bypass ouo.io and ouo.press short links"
 author = "RMLX"
 domains = ["ouo.io", "*.ouo.io", "ouo.press", "*.ouo.press"]

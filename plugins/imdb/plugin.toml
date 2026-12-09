@@ -1,7 +1,7 @@
 name = "imdb"
 version = "1.0.0"
 kind = "command"
-api = "0.1"
+api = "0.2"
 description = "Search IMDB for titles and post a formatted card"
 author = "WZML-X"
 permissions = ["net:api.graphql.imdb.com"]

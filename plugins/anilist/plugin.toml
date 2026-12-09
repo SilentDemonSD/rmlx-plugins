@@ -1,7 +1,7 @@
 name = "anilist"
 version = "1.0.0"
 kind = "command"
-api = "0.1"
+api = "0.2"
 description = "Search AniList for anime, characters and manga"
 author = "WZML-X"
 permissions = ["net:graphql.anilist.co", "net:img.anili.st"]
