@@ -25,7 +25,7 @@ impl Fields {
         fields
     }
 
-    fn set(&mut self, name: &str, value: &str) {
+    pub(super) fn set(&mut self, name: &str, value: &str) {
         match self.0.iter_mut().find(|(n, _)| n == name) {
             Some((_, v)) => *v = value.into(),
             None => self.0.push((name.into(), value.into())),

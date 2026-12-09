@@ -4,7 +4,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use plugin_kit::py;
 use rmlx_plugin_api::config::{self, Value as Setting};
-use rmlx_plugin_api::http::{Method, Request};
+use rmlx_plugin_api::http::Request;
 use serde_json::{Value, json as object};
 
 use super::capture;
@@ -57,8 +57,7 @@ pub fn pcloud(url: &str) -> Out<Files> {
     Ok(link(found.replace(r"\/", "/")))
 }
 
-/// `375-394`, without Chrome's TLS fingerprint (H5). The mirror is where a `HEAD` on the refresh link ends, as the
-/// host follows redirects itself.
+/// `375-394`, without Chrome's TLS fingerprint (H5).
 pub fn sourceforge(url: &str) -> Out<Files> {
     let url = match url.trim_end_matches('/') {
         trimmed if trimmed.ends_with("/download") => url.to_owned(),
@@ -73,11 +72,8 @@ pub fn sourceforge(url: &str) -> Out<Files> {
         .find(|c| c.contains("url=http"))
         .ok_or("ERROR: File Not Found")?;
     let target = refresh.split_once("url=").map_or("", |(_, t)| t);
-    let mirror = session.send(Request::new(Method::Head, target).header("Referer", &url))?.url;
-    if mirror == target {
-        return Err("ERROR: File Not Found".into());
-    }
-    Ok(link(mirror))
+    let response = session.send(Request::get(target).header("Referer", &url).no_follow())?;
+    web::location(&response).map(link).ok_or_else(|| "ERROR: File Not Found".into())
 }
 
 /// `1493-1512`.

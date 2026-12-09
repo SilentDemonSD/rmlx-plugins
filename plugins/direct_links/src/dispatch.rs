@@ -1,9 +1,9 @@
 //! The domain dispatch of `direct_link_generator.py:146-359`, in its order. The shortener bypass (D13) and
-//! Debrid-Link (D15) are their own plugins; a site not ported yet falls through to "No Direct link function found",
-//! which keeps the link.
+//! Debrid-Link (D15) are their own plugins; a site not ported (D12's Drive sharers) falls through to "No Direct link
+//! function found", which keeps the link.
 
 use crate::out::Files;
-use crate::sites::{cloud, forms, gofile, hosts, linkbox, mediafire, protected, terabox, video};
+use crate::sites::{cloud, forms, gofile, hosts, linkbox, mediafire, protected, redirects, terabox, video};
 use crate::web::{self, Out};
 
 const TERABOX: &[&str] = &[
@@ -105,8 +105,12 @@ pub fn resolve(link: &str) -> Out<Files> {
     let any = |xs: &[&str]| xs.iter().any(|x| domain.contains(x));
     if link.contains("yadi.sk") || link.contains("disk.yandex.") {
         cloud::yandex_disk(link)
+    } else if any(&["buzzheavier.com", "bzzhr.co", "bzzhr.to"]) {
+        redirects::buzzheavier(link)
     } else if has("devuploads") {
         forms::devuploads(link)
+    } else if has("lulacloud.com") {
+        redirects::lulacloud(link)
     } else if has("uploadhaven") {
         forms::uploadhaven(link)
     } else if has("fuckingfast.co") {
@@ -121,6 +125,8 @@ pub fn resolve(link: &str) -> Out<Files> {
         cloud::sourceforge(link)
     } else if has("github.com") {
         hosts::github(link)
+    } else if has("transfer.it") {
+        redirects::transfer_it(link)
     } else if has("hxfile.co") {
         hosts::hxfile(link)
     } else if has("1drv.ms") {
@@ -139,16 +145,22 @@ pub fn resolve(link: &str) -> Out<Files> {
         hosts::uploadee(link)
     } else if has("gofile.io") {
         gofile::gofile(link)
+    } else if has("send.cm") {
+        redirects::send_cm(link)
     } else if has("tmpsend.com") {
         hosts::tmpsend(link)
     } else if has("easyupload.io") {
         protected::easyupload(link)
     } else if has("streamvid.net") {
         video::streamvid(link)
+    } else if has("shrdsk.me") {
+        redirects::shrdsk(link)
     } else if has("u.pcloud.link") {
         cloud::pcloud(link)
     } else if has("qiwi.gg") {
         hosts::qiwi(link)
+    } else if has("mp4upload.com") {
+        redirects::mp4upload(link)
     } else if has("berkasdrive.com") {
         hosts::berkasdrive(link)
     } else if has("swisstransfer.com") {

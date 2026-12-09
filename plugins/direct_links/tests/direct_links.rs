@@ -133,3 +133,37 @@ async fn a_video_api_needs_its_key_and_a_quality() {
     );
     assert_eq!(urls(&resolve(&mut mock, &format!("{link}_h")).await.unwrap()), ["https://cdn.example/h.mp4"]);
 }
+
+#[tokio::test]
+async fn a_redirect_is_read_not_followed() {
+    let mut mock = mock();
+    let api = "https://us-central1-affiliate2apk.cloudfunctions.net/get_data?shortid=abc";
+    answer(&mut mock, Method::Get, api, r#"{"download_data":"tok"}"#);
+    let target = "https://cdn.elsewhere.example/f.bin";
+    let headers = vec![("Location".to_owned(), target.to_owned())];
+    let download = "https://shrdsk.me/download/tok";
+    mock.fakes.answers.push(Answer { method: Method::Get, url: download.into(), status: 302, headers, body: vec![] });
+
+    // Followed, the target's host isn't declared and the mock refuses it.
+    assert_eq!(urls(&resolve(&mut mock, "https://shrdsk.me/abc").await.unwrap()), [target]);
+}
+
+#[tokio::test]
+async fn send_cm_gives_the_redirect_with_a_referer_and_asks_for_a_locked_files_password() {
+    let mut mock = mock();
+    let page = r#"<form><input type="hidden" name="id" value="abc"><input type="password" name="password"></form>"#;
+    let target = "https://s9.send.cm/d/abc/f.zip";
+    let locked = |mock: &mut Mock, status, headers: Vec<(String, String)>| {
+        answer(mock, Method::Get, "https://send.cm/d/abc", page);
+        let body = vec![];
+        mock.fakes.answers.push(Answer { method: Method::Post, url: "https://send.cm/".into(), status, headers, body });
+    };
+    locked(&mut mock, 200, vec![]);
+    assert_eq!(resolve(&mut mock, "https://send.cm/d/abc").await.unwrap_err(), format!("ERROR:\n{PASSWORD}"));
+
+    mock.fakes.answers.clear();
+    locked(&mut mock, 302, vec![("Location".into(), target.into())]);
+    let files = resolve(&mut mock, "https://send.cm/d/abc::pw").await.unwrap();
+    assert_eq!(urls(&files), [target]);
+    assert_eq!(files[0].headers, [("Referer".to_owned(), "https://send.cm/".to_owned())]);
+}

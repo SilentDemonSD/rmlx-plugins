@@ -1,5 +1,5 @@
 //! Requests as WZML-X's sessions send them: cookies carried from answer to request, forms and JSON. The host follows
-//! redirects itself.
+//! redirects itself, unless a request says `no_follow`.
 
 use rmlx_plugin_api::http::{Request, Response};
 use rmlx_plugin_api::log::{Level, log};
@@ -103,6 +103,24 @@ pub fn net(error: Error) -> String {
         ErrorKind::NotFound | ErrorKind::Failed => "ConnectionError",
     };
     format!("ERROR: {name}")
+}
+
+/// An unfollowed redirect's `Location`, made absolute against the URL asked.
+pub fn location(response: &Response) -> Option<String> {
+    let (_, to) = response.headers.iter().find(|(name, _)| name.eq_ignore_ascii_case("location"))?;
+    let to = to.trim();
+    if to.is_empty() || to.contains("://") {
+        return (!to.is_empty()).then(|| to.into());
+    }
+    let (scheme, rest) = response.url.split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    Some(match to.strip_prefix("//") {
+        Some(target) => format!("{scheme}://{target}"),
+        None if to.starts_with('/') => format!("{scheme}://{authority}{to}"),
+        None => {
+            format!("{scheme}://{authority}{}/{to}", path(&response.url).rsplit_once('/').map_or("", |(dir, _)| dir))
+        }
+    })
 }
 
 /// `response.json()`.

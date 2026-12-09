@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use rmlx_plugin_api::http::{Method, Request};
+use rmlx_plugin_api::http::Request;
 
 use super::capture;
 use crate::out::{Files, link, with_headers};
@@ -39,16 +39,13 @@ pub fn osdn(url: &str) -> Out<Files> {
     Ok(link(format!("https://osdn.net{found}")))
 }
 
-/// `844-854`. The host follows the redirect itself, so a `HEAD` gives where it ends.
+/// `844-854`.
 pub fn github(url: &str) -> Out<Files> {
     if capture(r"\bhttps?://.*github\.com.*releases\S+", url, 0).is_none() {
         return Err("No GitHub Releases links found".into());
     }
-    let response = Session::default().send(Request::new(Method::Head, url))?;
-    if response.url == url {
-        return Err("ERROR: Can't extract the link".into());
-    }
-    Ok(link(response.url))
+    let response = Session::default().send(Request::get(url).discard().no_follow())?;
+    web::location(&response).map(link).ok_or_else(|| "ERROR: Can't extract the link".into())
 }
 
 /// `857-882`, with `hxfile.txt` in the plugin's data folder.

@@ -7,6 +7,7 @@ pub mod hosts;
 pub mod linkbox;
 pub mod mediafire;
 pub mod protected;
+pub mod redirects;
 pub mod terabox;
 pub mod video;
 
