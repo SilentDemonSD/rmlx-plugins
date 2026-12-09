@@ -6,6 +6,7 @@ members = [
     "kit",
     "plugins/alldebrid",
     "plugins/anilist",
+    "plugins/debrid_link",
     "plugins/direct_links",
     "plugins/imdb",
     "plugins/mediainfo",

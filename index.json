@@ -27,6 +27,18 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
+      "id": "debrid_link",
+      "name": "Debrid-Link",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Direct links from Debrid-Link for the hosts it supports",
+      "tags": [
+        "resolver",
+        "download"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "direct_links",
       "name": "Direct Links",
       "version": "0.1.0",
