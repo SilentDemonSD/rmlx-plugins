@@ -3,6 +3,18 @@
   "updated": "2026-12-07",
   "plugins": [
     {
+      "id": "alldebrid",
+      "name": "AllDebrid",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Unlock links, magnets and .torrent files through AllDebrid with -ad",
+      "tags": [
+        "resolver",
+        "download"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "anilist",
       "name": "AniList",
       "version": "1.0.0",

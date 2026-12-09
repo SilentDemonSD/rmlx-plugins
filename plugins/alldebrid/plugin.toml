@@ -1,0 +1,20 @@
+name = "alldebrid"
+version = "0.1.0"
+kind = "resolver"
+api = "0.2"
+description = "Unlock links, magnets and .torrent files through AllDebrid with -ad, as WZML-X does"
+author = "RMLX"
+permissions = ["net:api.alldebrid.com"]
+# Any link: the bot sends one only with -ad, which names this plugin.
+domains = ["*"]
+
+[config_schema.api_key]
+type = "string"
+secret = true
+description = "AllDebrid API key (WZML-X's ALLDEBRID_API_KEY), used by -ad"
+
+[config_schema.no_seed_timeout]
+type = "integer"
+default = 180
+min = 0
+description = "Seconds a -ad magnet may stall with no seeders before aborting; 0 is no limit (WZML-X's ALLDEBRID_NO_SEED_TIMEOUT)"

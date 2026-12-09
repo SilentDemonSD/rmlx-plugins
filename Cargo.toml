@@ -4,6 +4,7 @@
 resolver = "3"
 members = [
     "kit",
+    "plugins/alldebrid",
     "plugins/anilist",
     "plugins/direct_links",
     "plugins/imdb",

@@ -7,6 +7,7 @@ that runs in the bot's plugin host and reaches only what its `plugin.toml` asks 
 
 | Plugin | What it does | Permissions |
 |---|---|---|
+| `alldebrid` | With `-ad`, unlocks a link, or has AllDebrid torrent a magnet or `.torrent` file and downloads its files, as WZML-X's `-ad` does; `api_key` and `no_seed_timeout` settings | `net:api.alldebrid.com` |
 | `anilist` | `/anime` (`/anilist`), `/character`, `/manga`, `/animehelp` | `net:graphql.anilist.co`, `net:img.anili.st` |
 | `direct_links` | Turns file-host links (MediaFire, Gofile, TeraBox, 1fichier and more) into direct downloads, as WZML-X's direct-link generator does | `net:` each site it reads, listed in its `plugin.toml`; `fs:plugin-data` for the `hxfile.txt` and `terabox.txt` cookie files |
 | `imdb` | `/imdb <query\|ttID>`: results, then a card from the `template` setting | `net:api.graphql.imdb.com` |
