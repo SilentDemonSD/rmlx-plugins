@@ -11,6 +11,8 @@ crate-type = ["cdylib"]
 [dependencies]
 plugin-kit.workspace = true
 rmlx-plugin-api.workspace = true
+revelo.workspace = true
+revelo-export.workspace = true
 
 [dev-dependencies]
 rmlx-plugin-mock.workspace = true

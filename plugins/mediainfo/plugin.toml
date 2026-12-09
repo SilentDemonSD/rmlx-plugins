@@ -4,9 +4,8 @@ kind = "command"
 api = "0.2"
 description = "Read MediaInfo of a replied media or a direct link"
 author = "RMLX"
-requires = ["mediainfo"]
-# A link may be on any host; the page goes to api.telegra.ph.
-permissions = ["run:mediainfo", "fs:plugin-data", "net:*"]
+# revelo reads the file in-process. A link may be on any host; the page goes to api.telegra.ph.
+permissions = ["net:*"]
 
 [[commands]]
 name = "mediainfo"

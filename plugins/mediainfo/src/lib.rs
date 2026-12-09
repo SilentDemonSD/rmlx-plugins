@@ -1,14 +1,13 @@
-//! `/mediainfo` (`/mi`): runs `mediainfo` on a replied file or the first 10 MB of a link, and puts its sections on a
-//! Telegraph page (`plugins/mediainfo/mediainfo.py`).
+//! `/mediainfo` (`/mi`): reads a replied file or the first 10 MB of a link with revelo, MediaInfoLib's pure-Rust port,
+//! and puts its `mediainfo` text report's sections on a Telegraph page (`plugins/mediainfo/mediainfo.py`).
 
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use plugin_kit::telegraph::{self, Node, br, tag, text};
 use rmlx_plugin_api::command::{Guest, export_command};
-use rmlx_plugin_api::fs::{self, Folder, Mode};
+use rmlx_plugin_api::fs;
 use rmlx_plugin_api::http::Request;
-use rmlx_plugin_api::run::{self, Arg};
-use rmlx_plugin_api::types::{Attachment, ButtonPress, Error, FileHandle, Invocation, ProgressSpec, Reply, Response};
+use rmlx_plugin_api::types::{Attachment, ButtonPress, Error, FileHandle, Invocation, Reply, Response};
 
 const HELP: &str = "<b>By replying to media:</b>\n<code>/mediainfo or /mi [media]</code>\n\n<b>By reply/sending download link:</b>\n<code>/mediainfo or /mi [link]</code>";
 const USER_AGENT: &str = "Mozilla/5.0 (Linux; Android 12; 2201116PI) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Mobile Safari/537.36";
@@ -18,9 +17,8 @@ const SECTIONS: [(&str, &str); 5] = [("General", "🗒"), ("Video", "🎞"), ("A
 
 struct MediaInfo;
 
-/// A link's first [`LINK_HEAD`] bytes in the plugin's data folder: the file, its name, the size the server gave and
-/// the data file's own name.
-fn fetch(link: &str) -> Result<(FileHandle, String, u64, String), Error> {
+/// A link's first [`LINK_HEAD`] bytes, its name and the size the server gave.
+fn fetch(link: &str) -> Result<(Vec<u8>, String, u64), Error> {
     let name = link.rsplit_once('/').map(|(_, name)| name).filter(|name| !name.is_empty());
     let name = name.ok_or_else(|| Error::failed("plugin_failed", "'NoneType' object has no attribute 'group'"))?;
     // ponytail: a server that ignores Range answers whole, and more than the host's 16 MiB response limit fails.
@@ -32,18 +30,38 @@ fn fetch(link: &str) -> Result<(FileHandle, String, u64, String), Error> {
     let header = |name: &str| response.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v);
     let total = header("content-range").and_then(|range| range.rsplit_once('/')?.1.parse().ok());
     let size = total.or_else(|| header("content-length")?.parse().ok()).unwrap_or(0);
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
-    let local = format!("link-{nanos}");
-    let file = fs::open(Folder::PluginData, &local, Mode::Write)?;
-    let body = &response.body[..response.body.len().min(LINK_HEAD as usize)];
-    fs::write(file, body)?;
-    fs::close(file);
-    Ok((fs::open(Folder::PluginData, &local, Mode::Read)?, name.into(), size, local))
+    let mut body = response.body;
+    body.truncate(LINK_HEAD as usize);
+    Ok((body, name.into(), size))
 }
 
-/// WZML-X's `parseinfo` (`mediainfo.py:69-91`) as nodes: a heading per section, its lines in a `pre`. The file's
-/// path shows as `mediainfo/<name>`, as WZML-X's relative path did, never the bot's own folders.
-fn sections(out: &str, size: u64, name: &str, nodes: &mut Vec<Node>) {
+/// A replied file whole up to 50 MB, else its first five 1 MiB chunks (`mediainfo.py:44-52`).
+fn read_all(file: FileHandle, size: u64) -> Result<Vec<u8>, Error> {
+    let limit = if size <= 50_000_000 { usize::MAX } else { 5 << 20 };
+    let mut bytes = Vec::with_capacity(size.min(LINK_HEAD) as usize);
+    while bytes.len() < limit {
+        let chunk = fs::read(file, 1 << 20)?;
+        if chunk.is_empty() {
+            break;
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    bytes.truncate(limit);
+    Ok(bytes)
+}
+
+/// `mediainfo mediainfo/<name>`'s text report, as WZML-X's relative path showed it, never the bot's own folders. A
+/// file no parser knows gets the General lines the CLI still prints.
+fn report(bytes: &[u8], name: &str) -> String {
+    let path = format!("mediainfo/{name}");
+    match revelo::Metadata::from_bytes(bytes) {
+        Some(meta) => revelo_export::to_text(meta.streams(), &path),
+        None => format!("General\n{:<41}: {path}\nFile size\n", "Complete name"),
+    }
+}
+
+/// WZML-X's `parseinfo` (`mediainfo.py:69-91`) as nodes: a heading per section, its lines in a `pre`.
+fn sections(out: &str, size: u64, nodes: &mut Vec<Node>) {
     let size_line = format!("File size                                 : {:.2} MiB", size as f64 / (1024.0 * 1024.0));
     let mut pre: Option<String> = None;
     for line in out.split('\n').map(|l| l.trim_end_matches('\r')) {
@@ -55,13 +73,7 @@ fn sections(out: &str, size: u64, name: &str, nodes: &mut Vec<Node>) {
             pre = Some(String::new());
             continue;
         }
-        let line = if line.starts_with("File size") {
-            size_line.clone()
-        } else if let Some((label, _)) = line.split_once(':').filter(|_| line.starts_with("Complete name")) {
-            format!("{label}: mediainfo/{name}")
-        } else {
-            line.to_owned()
-        };
+        let line = if line.starts_with("File size") { size_line.clone() } else { line.to_owned() };
         match &mut pre {
             Some(body) => {
                 body.push_str(&line);
@@ -73,26 +85,19 @@ fn sections(out: &str, size: u64, name: &str, nodes: &mut Vec<Node>) {
     nodes.extend([tag("pre", pre.map(text).into_iter().collect()), br()]);
 }
 
-fn page(file: FileHandle, name: &str, size: u64) -> Result<String, Error> {
-    let out = run::spawn("mediainfo", &[Arg::File(file)], &ProgressSpec::None, Some(60_000))?;
-    let out = String::from_utf8_lossy(&out.stdout);
+fn page(bytes: &[u8], name: &str, size: u64) -> Result<String, Error> {
     let mut nodes = vec![tag("h4", vec![text(format!("📌 {name}"))]), br(), br()];
-    if !out.is_empty() {
-        sections(&out, size, name, &mut nodes);
-    }
+    sections(&report(bytes, name), size, &mut nodes);
     telegraph::create_page("MediaInfo X", &nodes)
 }
 
 fn mediainfo(link: Option<&str>, attachment: Option<Attachment>) -> Result<String, Error> {
-    let Some(link) = link else {
-        let Attachment { file, name, size } = attachment.ok_or_else(|| Error::failed("plugin_failed", "no media"))?;
-        return page(file, &name, size);
+    let (bytes, name, size) = match (link, attachment) {
+        (Some(link), _) => fetch(link)?,
+        (None, Some(Attachment { file, name, size })) => (read_all(file, size)?, name, size),
+        (None, None) => return Err(Error::failed("plugin_failed", "no media")),
     };
-    let (file, name, size, local) = fetch(link)?;
-    let path = page(file, &name, size);
-    fs::close(file);
-    let _ = fs::remove(Folder::PluginData, &local);
-    path
+    page(&bytes, &name, size)
 }
 
 fn reply(text: impl Into<String>) -> Reply {
@@ -122,16 +127,25 @@ export_command!(MediaInfo);
 
 #[cfg(test)]
 mod tests {
-    use super::sections;
+    use super::{report, sections};
 
     #[test]
-    fn sections_hide_the_bots_path_and_name_subtitles() {
-        let out = "General\nComplete name  : /srv/bot/data/tmp/a.mkv\nFile size  : 1 KiB\n\nText #1\nFormat : UTF-8\n";
+    fn a_real_mkv_reads_as_the_mediainfo_cli_does() {
+        let out = report(include_bytes!("../tests/sample.mkv"), "sample.mkv");
         let mut nodes = Vec::new();
-        sections(out, 3 << 20, "a.mkv", &mut nodes);
+        sections(&out, 3 << 20, &mut nodes);
         let page = serde_json::Value::from(nodes).to_string();
-        let general = "Complete name  : mediainfo/a.mkv\\nFile size                                 : 3.00 MiB";
-        assert!(page.contains(general), "{page}");
-        assert!(page.contains("🔠 Subtitle #1") && !page.contains("/srv/bot"), "{page}");
+        for line in [
+            "Complete name                            : mediainfo/sample.mkv\\nFormat                                   : Matroska",
+            "File size                                 : 3.00 MiB",
+            "🎞 Video",
+            "Format                                   : AVC",
+            "🔊 Audio",
+            "Format                                   : AAC",
+            "🔠 Subtitle",
+            "CodecID                                  : S_TEXT/UTF8",
+        ] {
+            assert!(page.contains(line), "{line} not in {page}");
+        }
     }
 }
