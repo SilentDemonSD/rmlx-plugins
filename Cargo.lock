@@ -1187,7 +1187,7 @@ checksum = "9a6da8edf9209e64241f0a9866fa508032d3ba5c13f6a273c931f3b07295b694"
 [[package]]
 name = "rmlx-plugin-api"
 version = "0.0.0"
-source = "git+https://github.com/SilentDemonSD/RMLX?rev=db4dab9#db4dab980e095512cf0adf1f44c3cce9257155c6"
+source = "git+https://github.com/SilentDemonSD/RMLX?rev=0e5b59a#0e5b59afc0352e8c954c425bcaa68918ddda2a06"
 dependencies = [
  "semver",
  "serde",
@@ -1201,7 +1201,7 @@ dependencies = [
 [[package]]
 name = "rmlx-plugin-mock"
 version = "0.0.0"
-source = "git+https://github.com/SilentDemonSD/RMLX?rev=db4dab9#db4dab980e095512cf0adf1f44c3cce9257155c6"
+source = "git+https://github.com/SilentDemonSD/RMLX?rev=0e5b59a#0e5b59afc0352e8c954c425bcaa68918ddda2a06"
 dependencies = [
  "rmlx-plugin-api",
  "wasmtime",

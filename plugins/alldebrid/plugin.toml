@@ -1,7 +1,7 @@
 name = "alldebrid"
 version = "0.1.0"
 kind = "resolver"
-api = "0.2"
+api = "0.3"
 description = "Unlock links, magnets and .torrent files through AllDebrid with -ad, as WZML-X does"
 author = "RMLX"
 permissions = ["net:api.alldebrid.com"]

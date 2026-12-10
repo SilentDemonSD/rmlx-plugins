@@ -1,7 +1,7 @@
 name = "debrid_link"
 version = "0.1.0"
 kind = "resolver"
-api = "0.2"
+api = "0.3"
 description = "Direct links from Debrid-Link for the hosts it supports, as WZML-X's DEBRID_LINK_API does"
 author = "RMLX"
 permissions = ["net:debrid-link.com"]

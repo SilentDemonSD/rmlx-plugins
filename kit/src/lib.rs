@@ -146,7 +146,7 @@ pub fn quote(text: &str) -> String {
 
 #[must_use]
 pub fn button(text: &str, data: String) -> Button {
-    Button { text: text.into(), data }
+    Button::data(text, &data)
 }
 
 /// WZML-X's `ButtonMaker.build_menu(n)`: `n` buttons a row.

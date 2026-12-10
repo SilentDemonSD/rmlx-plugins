@@ -1,7 +1,7 @@
 name = "nzb_search"
 version = "0.1.0"
 kind = "command"
-api = "0.2"
+api = "0.3"
 description = "Search Usenet indexers through Hydra"
 author = "RMLX"
 # hydra_url is the owner's own instance, on any public host.
