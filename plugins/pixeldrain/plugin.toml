@@ -1,0 +1,7 @@
+name = "pixeldrain"
+version = "0.1.0"
+kind = "uploader"
+api = "0.3"
+description = "Upload to PixelDrain, as WZML-X's uphoster does"
+author = "RMLX"
+permissions = ["fs:task", "net:pixeldrain.com"]

@@ -1,0 +1,7 @@
+name = "gofile"
+version = "0.1.0"
+kind = "uploader"
+api = "0.3"
+description = "Upload to Gofile, as WZML-X's uphoster does"
+author = "RMLX"
+permissions = ["fs:task", "net:api.gofile.io", "net:*.gofile.io"]

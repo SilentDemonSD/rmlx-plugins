@@ -6,14 +6,19 @@ members = [
     "kit",
     "plugins/alldebrid",
     "plugins/anilist",
+    "plugins/buzzheavier",
     "plugins/debrid_link",
+    "plugins/devuploads",
     "plugins/direct_links",
+    "plugins/gofile",
     "plugins/imdb",
     "plugins/mediainfo",
     "plugins/mydramalist",
     "plugins/nzb_search",
+    "plugins/pixeldrain",
     "plugins/shortener_bypass",
     "plugins/speedtest",
+    "plugins/vikingfile",
 ]
 
 [workspace.package]

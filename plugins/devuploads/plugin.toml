@@ -1,0 +1,8 @@
+name = "devuploads"
+version = "0.1.0"
+kind = "uploader"
+api = "0.3"
+author = "RMLX"
+description = "Upload to DevUploads, as WZML-X's uphoster does"
+# The upload server comes from the API's answer and its domain has not been checked against a real account.
+permissions = ["fs:task", "net:devuploads.com", "net:*.devuploads.com", "net:api.telegra.ph"]

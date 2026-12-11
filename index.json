@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/SilentDemonSD/WZML-X/wzv3-dev/plugins/index.schema.json",
-  "updated": "2026-12-07",
+  "updated": "2026-12-12",
   "plugins": [
     {
       "id": "alldebrid",
@@ -27,6 +27,18 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
+      "id": "buzzheavier",
+      "name": "BuzzHeavier",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Upload to BuzzHeavier, as WZML-X's uphoster does",
+      "tags": [
+        "uploader",
+        "upload"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "debrid_link",
       "name": "Debrid-Link",
       "version": "0.1.0",
@@ -39,6 +51,18 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
+      "id": "devuploads",
+      "name": "DevUploads",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Upload to DevUploads, as WZML-X's uphoster does",
+      "tags": [
+        "uploader",
+        "upload"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "direct_links",
       "name": "Direct Links",
       "version": "0.1.0",
@@ -47,6 +71,18 @@
       "tags": [
         "resolver",
         "download"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
+      "id": "gofile",
+      "name": "Gofile",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Upload to Gofile, as WZML-X's uphoster does",
+      "tags": [
+        "uploader",
+        "upload"
       ],
       "repo": "SilentDemonSD/rmlx-plugins"
     },
@@ -99,6 +135,18 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
+      "id": "pixeldrain",
+      "name": "PixelDrain",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Upload to PixelDrain, as WZML-X's uphoster does",
+      "tags": [
+        "uploader",
+        "upload"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "speedtest",
       "name": "Speedtest",
       "version": "0.1.0",
@@ -107,6 +155,18 @@
       "tags": [
         "utility",
         "network"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
+      "id": "vikingfile",
+      "name": "VikingFile",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Upload to VikingFile, as WZML-X's uphoster does",
+      "tags": [
+        "uploader",
+        "upload"
       ],
       "repo": "SilentDemonSD/rmlx-plugins"
     }

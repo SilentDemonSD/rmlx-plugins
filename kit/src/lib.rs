@@ -1,6 +1,7 @@
 //! Helpers the ported plugins share: WZML-X's Python formatting, replies and buttons, and Telegraph pages.
 
 pub mod telegraph;
+pub mod upload;
 
 use rmlx_plugin_api::types::{Button, Reply};
 use serde_json::Value;
