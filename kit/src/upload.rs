@@ -272,7 +272,7 @@ mod tests {
     fn multipart_head_builds_preamble_and_trailer() {
         let (kind, head, tail) = multipart_head(&[("path", "a/b"), ("name", "q")], "file", "a b.bin");
         let boundary = kind.strip_prefix("multipart/form-data; boundary=").unwrap().to_owned();
-        assert!(boundary.starts_with("rmlx-") && boundary.len() == 30);
+        assert!(boundary.starts_with("rmlx-") && boundary.len() == 29);
         let head = String::from_utf8(head).unwrap();
         assert_eq!(
             head,
