@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/SilentDemonSD/WZML-X/wzv3-dev/plugins/index.schema.json",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "plugins": [
     {
       "id": "alldebrid",
@@ -151,7 +151,7 @@
       "name": "Real-Debrid",
       "version": "0.1.0",
       "author": "RMLX",
-      "description": "Direct links from Real-Debrid for the hosts it supports",
+      "description": "Direct links from Real-Debrid for the hosts it supports, and cached torrents with -rd",
       "tags": [
         "resolver",
         "download"

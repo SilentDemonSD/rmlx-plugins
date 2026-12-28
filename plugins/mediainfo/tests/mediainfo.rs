@@ -47,4 +47,9 @@ async fn a_replied_file_gets_a_mediainfo_page() {
     mock.fakes.answers.push(file);
     let linked = mock.invoke(&mediainfo("https://files.test/v/Dune.mkv"), None).await.unwrap().unwrap();
     assert_eq!(linked.text, reply.text);
+
+    let gone = Answer { method: Method::Get, status: 404, ..post("https://files.test/gone.mkv", "<html>Not here") };
+    mock.fakes.answers.push(gone);
+    let failed = mock.invoke(&mediainfo("https://files.test/gone.mkv"), None).await.unwrap().unwrap();
+    assert_eq!(failed.text, "MediaInfo Stopped due to the link answered HTTP 404");
 }

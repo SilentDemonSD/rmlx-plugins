@@ -59,6 +59,19 @@ async fn a_search_lists_titles_and_a_pick_sends_the_card() {
     assert_eq!(card.buttons[0][0].data, "imdb:close");
     mock.check_command(&invocation("tt1375666")).await.unwrap();
 
+    let two = r#"{"data":{"mainSearch":{"edges":[
+        {"node":{"entity":{"id":"tt1","titleType":{"id":"movie"},"releaseYear":{"year":2010}}}},
+        {"node":{"entity":{"id":"tt2","titleType":{"id":"movie"},"releaseYear":{"year":2019}}}}]}}}"#;
+    graphql(&mut mock, two.into());
+    let year = mock.invoke(&invocation("2010"), None).await.unwrap().unwrap();
+    assert!(year.buttons.len() > 2, "a year alone is a title, not a filter: {:?}", year.buttons);
+
+    let title = String::from_utf8(recorded("title.json")).unwrap().replace("Inception", "A <b> & B");
+    graphql(&mut mock, title.into_bytes());
+    let response = mock.press(&press).await.unwrap().unwrap();
+    let [Action::Send(card), Action::Delete] = response.actions.as_slice() else { panic!("{:?}", response.actions) };
+    assert!(card.text.starts_with("<b>Title: </b> A &lt;b&gt; &amp; B [2010]"), "{}", card.text);
+
     graphql(&mut mock, br#"{"data":{"title":null}}"#.to_vec());
     let missing = mock.invoke(&invocation("tt0000001"), None).await.unwrap().unwrap();
     assert_eq!(missing.text, "<i>No Results Found</i>");

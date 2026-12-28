@@ -50,6 +50,7 @@ fn titles(query: &str) -> Vec<Value> {
     let tail: String = query.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
     let year =
         (tail.len() == 4 && tail.starts_with(['1', '2']) && tail.bytes().all(|b| b.is_ascii_digit())).then_some(tail);
+    let year = year.filter(|year| !query.replace(year.as_str(), "").trim().is_empty());
     let title = year.as_deref().map_or(query.clone(), |year| query.replace(year, "").trim().to_string());
     let found = api::search(&title);
     let in_year: Vec<Value> = match &year {

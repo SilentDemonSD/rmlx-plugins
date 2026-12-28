@@ -14,6 +14,7 @@ use serde_json::Value;
 const FALLBACK_IMAGE: &str = "https://te.legra.ph/file/8a5155c0fc61cc2b9728c.jpg";
 const SPOILER_LIMIT: usize = 900;
 const CHARACTER_LIMIT: usize = 700;
+const MANGA_LIMIT: usize = 700;
 const SECTIONS: [(&str, &str); 5] = [
     ("Reviews 📑", "rev"),
     ("Tags 🎯", "tags"),
@@ -66,7 +67,11 @@ fn anime(query: &str) -> Reply {
 
 fn character_view(person: &Value) -> Reply {
     let name = &person["name"];
-    let header = format!("<b>{}</b> (<code>{}</code>)\n\n", py(&name["full"]), py(&name["native"]));
+    let header = format!(
+        "<b>{}</b> (<code>{}</code>)\n\n",
+        render::escape(&py(&name["full"])),
+        render::escape(&py(&name["native"]))
+    );
     let (hidden, visible) = render::spoiler_of(person["description"].as_str().unwrap_or_default());
     let buttons = if hidden.is_empty() {
         Vec::new()
@@ -93,29 +98,31 @@ fn manga(query: &str) -> Reply {
     }
     let Some(media) = api::manga(query) else { return reply("<i>No manga found.</i>", Vec::new(), None) };
     let title = &media["title"];
-    let mut first = format!("<b>{}</b>", title["romaji"].as_str().unwrap_or_default());
+    let mut first = format!("<b>{}</b>", render::escape(title["romaji"].as_str().unwrap_or_default()));
     if let Some(native) = title["native"].as_str().filter(|n| !n.is_empty()) {
-        first.push_str(&format!(" (<code>{native}</code>)"));
+        first.push_str(&format!(" (<code>{}</code>)", render::escape(native)));
     }
     let mut lines = vec![first];
     if let Some(year) = media["startDate"]["year"].as_u64() {
         lines.push(format!("<b>Start Date</b> → <code>{year}</code>"));
     }
     if let Some(status) = media["status"].as_str().filter(|s| !s.is_empty()) {
-        lines.push(format!("<b>Status</b> → <code>{status}</code>"));
+        lines.push(format!("<b>Status</b> → <code>{}</code>", render::escape(status)));
     }
     if let Some(score) = media["averageScore"].as_u64().filter(|s| *s > 0) {
         lines.push(format!("<b>Score</b> → <code>{score}</code>"));
     }
-    let genres: Vec<String> = media["genres"].as_array().into_iter().flatten().map(|g| format!("#{}", py(g))).collect();
+    let genres: Vec<String> =
+        media["genres"].as_array().into_iter().flatten().map(|g| render::escape(&format!("#{}", py(g)))).collect();
     if !genres.is_empty() {
         lines.push(format!("<b>Genres</b> → {}", genres.join(", ")));
     }
-    let description = media["description"].as_str().unwrap_or_default().replace("<br>", "");
+    let description = render::synopsis(media["description"].as_str().unwrap_or_default(), MANGA_LIMIT);
     if !description.is_empty() {
         lines.push(format!("\n<i>{description}</i>"));
     }
-    let text = lines.join("\n") + &links(&[("AniList Info", media["siteUrl"].as_str().unwrap_or_default())]);
+    let site = render::escape(media["siteUrl"].as_str().unwrap_or_default());
+    let text = lines.join("\n") + &links(&[("AniList Info", &site)]);
     reply(text, Vec::new(), api::banner(&media["id"], None))
 }
 

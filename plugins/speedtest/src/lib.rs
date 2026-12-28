@@ -1,6 +1,7 @@
 //! The `/speedtest` command, against speedtest.net. `test`: runs the whole test; `fetch_config`, `servers`: get the
 //! settings and nearest servers; `best`: the server with the lowest latency; `measure`: sends requests until time runs
-//! out and gives the speed; `share`: the result image's address.
+//! out and gives the speed up to the last one that finished; `counted`: sends one and gives its bytes; `share`: the
+//! result image's address.
 
 mod config;
 mod render;
@@ -82,21 +83,29 @@ fn best(servers: Vec<Server>) -> Result<(Server, f64), Fail> {
     best.ok_or_else(|| Fail::Other("Unable to connect to servers to test latency.".into()))
 }
 
-fn measure(requests: impl Iterator<Item = (Request, u64)>, length: f64) -> (u64, f64) {
+fn measure<T>(
+    requests: impl Iterator<Item = T>,
+    length: f64,
+    mut send: impl FnMut(T, Duration) -> Option<u64>,
+) -> (u64, f64) {
     let start = Instant::now();
-    let mut bytes = 0;
-    for (request, sent) in requests {
+    let (mut bytes, mut last) = (0, 0.0_f64);
+    for request in requests {
         let left = length - start.elapsed().as_secs_f64();
         if left <= 0.0 {
             break;
         }
-        if let Ok(response) = request.timeout(Duration::from_secs_f64(left)).send()
-            && response.status < 400
-        {
-            bytes += if sent > 0 { sent } else { response.received };
+        if let Some(count) = send(request, Duration::from_secs_f64(left)) {
+            bytes += count;
+            last = start.elapsed().as_secs_f64();
         }
     }
-    (bytes, bytes as f64 / start.elapsed().as_secs_f64().max(1e-3) * 8.0)
+    (bytes, bytes as f64 / last.max(1e-3) * 8.0)
+}
+
+fn counted((request, sent): (Request, u64), left: Duration) -> Option<u64> {
+    let response = request.timeout(left).send().ok().filter(|response| response.status < 400)?;
+    Some(if sent > 0 { sent } else { response.received })
 }
 
 fn share(r: &Results) -> Result<String, Error> {
@@ -131,9 +140,9 @@ fn test() -> Result<Results, Fail> {
         let url = format!("{dir}/random{size}x{size}.jpg");
         (0..config.download_count).map(move |_| (get(&url).discard(), 0))
     });
-    let (bytes_received, download) = measure(downloads, config.download_length);
+    let (bytes_received, download) = measure(downloads, config.download_length, counted);
     let uploads = config.upload_sizes.iter().map(|&size| (Request::post(&server.url).zeros(size), size));
-    let (bytes_sent, upload) = measure(uploads, config.upload_length);
+    let (bytes_sent, upload) = measure(uploads, config.upload_length, counted);
     Ok(Results { download, upload, ping, server, timestamp, bytes_sent, bytes_received })
 }
 
@@ -159,3 +168,21 @@ impl Guest for Speedtest {
 }
 
 export_command!(Speedtest);
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::measure;
+
+    #[test]
+    fn a_request_cut_off_by_the_time_limit_does_not_lower_the_speed() {
+        let waits = [(20, Some(1_000_000)), (400, None)];
+        let (bytes, speed) = measure(waits.into_iter(), 1.0, |(wait, sent), _| {
+            std::thread::sleep(Duration::from_millis(wait));
+            sent
+        });
+        assert_eq!(bytes, 1_000_000);
+        assert!(speed > 40_000_000.0, "{speed}");
+    }
+}

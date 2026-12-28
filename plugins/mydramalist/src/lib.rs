@@ -1,12 +1,14 @@
 //! The `/mdl` command, through the Kuryana API. `search`: lists matching dramas as buttons; `card`: sends the picked
 //! drama's card; `drama_fields`: the values a template can use; `pick`: a button that fits Telegram's 64-byte limit;
-//! `items`, `list_to_str`, `list_to_hash`: join lists; `genre_emoji`, `flag_of`: add emoji.
+//! `items`, `list_to_str`, `list_to_hash`: join lists; `genre_emoji`, `flag_of`: add emoji; `escape`: makes site text
+//! safe for markup.
 
 use plugin_kit::{button, clip, fill, flag, or, py, quote, reply};
 use rmlx_plugin_api::command::{Guest, export_command};
 use rmlx_plugin_api::config::{self, Value as Setting};
 use rmlx_plugin_api::http::Request;
 use rmlx_plugin_api::log::{Level, log};
+use rmlx_plugin_api::markup::Text;
 use rmlx_plugin_api::types::{Action, ButtonPress, Error, Invocation, Reply, Response};
 use serde_json::Value;
 
@@ -130,14 +132,18 @@ fn list_to_hash(values: &[Value], flags: bool, emoji: bool) -> String {
     parts.join(", ")
 }
 
+fn escape(text: &str) -> String {
+    Text::plain(text).to_string()
+}
+
 fn drama_fields(drama: &Value, synopsis_limit: usize) -> Vec<(&'static str, String)> {
     let (details, others) = (&drama["details"], &drama["others"]);
     let cast: Vec<String> = items(&drama["casts"])
         .iter()
-        .map(|c| format!("<a href=\"{}\">{}</a>", py(&c["link"]), py(&c["name"])))
+        .map(|c| format!("<a href=\"{}\">{}</a>", escape(&py(&c["link"])), escape(&py(&c["name"]))))
         .collect();
     let poster = drama["poster"].as_str().unwrap_or_default().replace("c.jpg?v=1", "f.jpg?v=1").trim().to_string();
-    vec![
+    let fields = vec![
         ("title", or(&drama["title"], "")),
         ("score", or(&details["score"], "")),
         ("aka", list_to_str(&drama["also_known_as"])),
@@ -163,7 +169,12 @@ fn drama_fields(drama: &Value, synopsis_limit: usize) -> Vec<(&'static str, Stri
         ("rating", format!("{} / 10", py(&drama["rating"]))),
         ("content_rating", or(&details["content_rating"], "")),
         ("url", or(&drama["link"], "")),
-    ]
+    ];
+    let escaped = |(name, value): (_, String)| match name {
+        "poster" | "cast" => (name, value),
+        _ => (name, escape(&value)),
+    };
+    fields.into_iter().map(escaped).collect()
 }
 
 fn pick(slug: &str) -> String {

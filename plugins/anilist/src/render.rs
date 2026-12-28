@@ -1,9 +1,12 @@
 //! Turns AniList data into text. `anime_fields`: the values a template can use; `card`: fills the owner's template, or
 //! the built-in one; `section`: a detail button's text, such as tags or characters; `spoiler_of`: splits spoilers from
-//! a description; `plain`: markdown to the markup the bot accepts; `date`, `country`, `hashtag`: format single values.
+//! a description; `plain`: markdown to the markup the bot accepts; `escape`: makes site text safe for markup;
+//! `visible`: the text a user sees; `synopsis`: a description cut and escaped; `date`, `country`, `hashtag`: format
+//! single values.
 
 use plugin_kit::{capitalize, clip, fill, flag, or, py, quote, readable_time, truthy};
 use pulldown_cmark::{Parser, html};
+use rmlx_plugin_api::markup::Text;
 use serde_json::Value;
 
 pub const DEFAULT_TEMPLATE: &str = "<b>{ro_title}</b>({na_title})
@@ -36,6 +39,39 @@ const MONTHS: [&str; 12] = [
     "November",
     "December",
 ];
+
+const SECTION_UNITS: usize = 1000;
+
+pub fn escape(text: &str) -> String {
+    Text::plain(text).to_string()
+}
+
+fn esc(value: &Value) -> String {
+    escape(&py(value))
+}
+
+fn visible(markup: &str) -> String {
+    let mut out = String::with_capacity(markup.len());
+    let mut rest = markup;
+    while let Some(at) = rest.find('<') {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let tag = rest[1..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '/');
+        match rest.find('>').filter(|_| tag) {
+            Some(end) => rest = &rest[end + 1..],
+            None => {
+                out.push('<');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+}
+
+pub fn synopsis(raw: &str, limit: usize) -> String {
+    escape(&clip(&visible(raw), limit, "...."))
+}
 
 fn genre_emoji(name: &str) -> &'static str {
     match name {
@@ -110,11 +146,11 @@ pub fn anime_fields(media: &Value, description_limit: usize) -> Vec<(&'static st
         genres.iter().filter_map(Value::as_str).map(|g| format!("{} #{}", genre_emoji(g), hashtag(g))).collect();
     let studios = media["studios"]["nodes"].as_array().map(Vec::as_slice).unwrap_or_default();
     let studios: Vec<String> =
-        studios.iter().map(|n| format!("<a href=\"{}\">{}</a>", py(&n["siteUrl"]), py(&n["name"]))).collect();
+        studios.iter().map(|n| format!("<a href=\"{}\">{}</a>", esc(&n["siteUrl"]), esc(&n["name"]))).collect();
     let synonyms = media["synonyms"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let synonyms: Vec<&str> = synonyms.iter().filter_map(Value::as_str).collect();
+    let synonyms: Vec<String> = synonyms.iter().filter_map(Value::as_str).map(String::from).collect();
     let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
-    vec![
+    let fields = vec![
         ("ro_title", text(&title["romaji"])),
         ("na_title", text(&title["native"])),
         ("en_title", text(&title["english"])),
@@ -139,14 +175,19 @@ pub fn anime_fields(media: &Value, description_limit: usize) -> Vec<(&'static st
         ("siteurl", or(&media["siteUrl"], "")),
         ("trailer", trailer),
         ("postup", media["updatedAt"].as_i64().filter(|t| *t != 0).map(day_of).unwrap_or_default()),
-        ("description", clip(media["description"].as_str().unwrap_or_default(), description_limit, "....")),
+        ("description", synopsis(media["description"].as_str().unwrap_or_default(), description_limit)),
         ("popularity", or(&media["popularity"], "")),
         ("trending", or(&media["trending"], "")),
         ("favourites", or(&media["favourites"], "")),
         ("siteid", py(&media["id"])),
         ("bannerimg", or(&media["bannerImage"], "")),
         ("coverimg", or(&media["coverImage"]["large"], "")),
-    ]
+    ];
+    let escaped = |(name, value): (_, String)| match name {
+        "studios" | "description" => (name, value),
+        _ => (name, escape(&value)),
+    };
+    fields.into_iter().map(escaped).collect()
 }
 
 pub fn card(template: &str, fields: &[(&str, String)]) -> String {
@@ -164,26 +205,27 @@ pub fn section(action: &str, media: &Value) -> Option<String> {
             let rows = list(&media["tags"], usize::MAX).map(|tag| {
                 let name = tag["name"].as_str().unwrap_or_default();
                 format!(
-                    "<a href=\"https://anilist.co/search/anime?genres={}\">{name}</a> {}%",
+                    "<a href=\"https://anilist.co/search/anime?genres={}\">{}</a> {}%",
                     quote(name),
-                    py(&tag["rank"])
+                    escape(name),
+                    esc(&tag["rank"])
                 )
             });
             ("<b>Tags :</b>", rows.collect(), "\n")
         }
         "sts" => {
             let rows = list(&media["externalLinks"], usize::MAX)
-                .map(|link| format!("<a href=\"{}\">{}</a>", py(&link["url"]), py(&link["site"])));
+                .map(|link| format!("<a href=\"{}\">{}</a>", esc(&link["url"]), esc(&link["site"])));
             ("<b>External & Streaming Links :</b>", rows.collect(), "\n")
         }
         "rev" => {
             let rows = list(&media["reviews"]["nodes"], 8).map(|item| {
                 format!(
                     "<a href=\"{}\">{}</a>\n<b>Score :</b> <code>{} / 100</code>\n<i>By {}</i>",
-                    py(&item["siteUrl"]),
-                    py(&item["summary"]),
-                    py(&item["score"]),
-                    py(&item["user"]["name"])
+                    esc(&item["siteUrl"]),
+                    esc(&item["summary"]),
+                    esc(&item["score"]),
+                    esc(&item["user"]["name"])
                 )
             });
             ("<b>Reviews :</b>", rows.collect(), "\n\n")
@@ -192,19 +234,19 @@ pub fn section(action: &str, media: &Value) -> Option<String> {
             let rows = list(&media["relations"]["edges"], usize::MAX).map(|edge| {
                 let (node, title) = (&edge["node"], &edge["node"]["title"]);
                 let name = if truthy(&title["english"]) { &title["english"] } else { &title["romaji"] };
-                let cap = |v: &Value| capitalize(v.as_str().unwrap_or_default());
+                let cap = |v: &Value| escape(&capitalize(v.as_str().unwrap_or_default()));
                 format!(
                     "<a href=\"{}\">{}</a> ({})\n<b>Format</b>: <code>{}</code>\n<b>Status</b>: <code>{}</code>\n\
                      <b>Average Score</b>: <code>{}%</code>\n<b>Source</b>: <code>{}</code>\n\
                      <b>Relation Type</b>: <code>{}</code>",
-                    py(&node["siteUrl"]),
-                    py(name),
-                    py(&title["romaji"]),
+                    esc(&node["siteUrl"]),
+                    esc(name),
+                    esc(&title["romaji"]),
                     cap(&node["format"]),
                     cap(&node["status"]),
-                    py(&node["averageScore"]),
+                    esc(&node["averageScore"]),
                     cap(&node["source"]),
-                    capitalize(&or(&edge["relationType"], "N/A"))
+                    escape(&capitalize(&or(&edge["relationType"], "N/A")))
                 )
             });
             ("<b>Relations :</b>", rows.collect(), "\n\n")
@@ -214,17 +256,29 @@ pub fn section(action: &str, media: &Value) -> Option<String> {
                 let (node, name) = (&edge["node"], &edge["node"]["name"]);
                 format!(
                     "• <a href=\"{}\">{}</a> ({})\n<b>Role :</b> {}",
-                    py(&node["siteUrl"]),
-                    py(&name["full"]),
-                    py(&name["native"]),
-                    capitalize(edge["role"].as_str().unwrap_or_default())
+                    esc(&node["siteUrl"]),
+                    esc(&name["full"]),
+                    esc(&name["native"]),
+                    escape(&capitalize(edge["role"].as_str().unwrap_or_default()))
                 )
             });
             ("<b>List of Characters :</b>", rows.collect(), "\n\n")
         }
         _ => return None,
     };
-    Some(format!("{head}\n\n{}", rows.join(sep)))
+    let units = |markup: &str| visible(markup).encode_utf16().count();
+    let mut text = format!("{head}\n\n");
+    let mut used = units(&text);
+    for (index, row) in rows.iter().enumerate() {
+        let glue = if index == 0 { "" } else { sep };
+        used += units(glue) + units(row);
+        if used > SECTION_UNITS {
+            break;
+        }
+        text.push_str(glue);
+        text.push_str(row);
+    }
+    Some(text)
 }
 
 pub fn spoiler_of(description: &str) -> (String, &str) {

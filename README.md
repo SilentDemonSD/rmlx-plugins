@@ -34,7 +34,7 @@ Each plugin runs in a sandbox. It can reach only what its `plugin.toml` lists an
 | [`alldebrid`](plugins/alldebrid) | With `-ad`, downloads a link, magnet or `.torrent` file through AllDebrid | `api_key` | `net:api.alldebrid.com` |
 | [`debrid_link`](plugins/debrid_link) | Downloads links from the hosts Debrid-Link supports through your account | `api_key` | `net:debrid-link.com` |
 | [`direct_links`](plugins/direct_links) | Turns pages on MediaFire, Gofile, 1fichier, TeraBox and many other hosts into direct downloads. Folders on Google Drive Index sites at `workers.dev` too | Nothing for most hosts. See [below](#direct_links) | The hosts in its [`plugin.toml`](plugins/direct_links/plugin.toml)<br>`fs:plugin-data` |
-| [`real_debrid`](plugins/real_debrid) | Downloads links from the hosts Real-Debrid supports through your account | `api_key` | `net:api.real-debrid.com` |
+| [`real_debrid`](plugins/real_debrid) | Downloads links from the hosts Real-Debrid supports through your account. With `-rd`, cached torrents too | `api_key` | `net:api.real-debrid.com` |
 | [`shortener_bypass`](plugins/shortener_bypass) | Opens `ouo.io` and `ouo.press` short links | Not in the marketplace: both sites currently block it | `net:ouo.io`<br>`net:*.ouo.io` |
 
 <a id="direct_links"></a>
@@ -66,7 +66,7 @@ These add hosts to `/uphoster`. Each takes a file or a whole folder. In the bot,
 | [`devuploads`](plugins/devuploads) | A Telegraph page of DevUploads links | `DEVUPLOADS_KEY`<br>Optional: `DEVUPLOADS_FOLDER` | `fs:task`<br>`net:devuploads.com`<br>`net:*.devuploads.com`<br>`net:api.telegra.ph` |
 | [`gofile`](plugins/gofile) | A public folder on Gofile | `GOFILE_TOKEN`<br>Optional: `GOFILE_FOLDER_ID`, `GOFILE_AUTO_CREATE_FOLDER` | `fs:task`<br>`net:api.gofile.io`<br>`net:*.gofile.io` |
 | [`pixeldrain`](plugins/pixeldrain) | A list on PixelDrain | `PIXELDRAIN_KEY` | `fs:task`<br>`net:pixeldrain.com` |
-| [`streamtape`](plugins/streamtape) | A Telegraph page of Streamtape links. Videos only: other files are skipped | `login` and `key` in the plugin's settings. The bot can't pick this host yet | `fs:task`<br>`net:api.streamtape.com`<br>`net:tapecontent.net`<br>`net:*.tapecontent.net`<br>`net:api.telegra.ph` |
+| [`streamtape`](plugins/streamtape) | A Telegraph page of Streamtape links. Videos only: other files are skipped | `STREAMTAPE_LOGIN` and `STREAMTAPE_KEY` in the bot, or `login` and `key` in the plugin's settings | `fs:task`<br>`net:api.streamtape.com`<br>`net:tapecontent.net`<br>`net:*.tapecontent.net`<br>`net:api.telegra.ph` |
 | [`vikingfile`](plugins/vikingfile) | A Telegraph page of VikingFile links | Nothing<br>Optional: `VIKINGFILE_HASH`, `VIKINGFILE_FOLDER` | `fs:task`<br>`net:vikingfile.com`<br>`net:*.vikingfile.com`<br>`net:api.telegra.ph` |
 
 ## Install
@@ -113,7 +113,7 @@ Working with a coding agent? It reads [`AGENTS.md`](AGENTS.md) (Claude Code thro
 ## Status
 
 > [!IMPORTANT]
-> RMLX isn't released yet and its plugin crates (`rmlx-plugin-api`, `rmlx-plugin-mock`) aren't public yet, so only the RMLX team can build a plugin today. **Star** ⭐ [RMLX](https://github.com/SilentDemonSD/RMLX) to follow along.
+> You can build and test plugins today: [`rmlx-plugin-api`](https://crates.io/crates/rmlx-plugin-api) and [`rmlx-plugin-mock`](https://crates.io/crates/rmlx-plugin-mock) are on crates.io. The RMLX bot itself isn't released yet. **Star** ⭐ [RMLX](https://github.com/SilentDemonSD/RMLX) to follow along.
 
 ## License
 

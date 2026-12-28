@@ -1,6 +1,7 @@
 //! The `/mediainfo` command, which reads files itself with revelo. `mediainfo`: takes a replied file or a link;
-//! `fetch`: a link's first 10 MB; `read_all`: the replied file, or its start when it's large; `report`: the media
-//! report as text; `sections`: splits it under headings; `page`: puts it on a Telegraph page.
+//! `file_name`: a link's last part without its query; `fetch`: a link's first 10 MB; `read_all`: the replied file, or
+//! its start when it's large; `report`: the media report as text; `sections`: splits it under headings; `page`: puts it
+//! on a Telegraph page.
 
 use std::time::Duration;
 
@@ -17,14 +18,22 @@ const SECTIONS: [(&str, &str); 5] = [("General", "🗒"), ("Video", "🎞"), ("A
 
 struct MediaInfo;
 
+fn file_name(link: &str) -> Option<&str> {
+    let bare = link.split(['?', '#']).next()?;
+    bare.rsplit_once('/').map(|(_, name)| name).filter(|name| !name.is_empty())
+}
+
 fn fetch(link: &str) -> Result<(Vec<u8>, String, u64), Error> {
-    let name = link.rsplit_once('/').map(|(_, name)| name).filter(|name| !name.is_empty());
-    let name = name.ok_or_else(|| Error::failed("plugin_failed", "'NoneType' object has no attribute 'group'"))?;
+    let name =
+        file_name(link).ok_or_else(|| Error::failed("plugin_failed", "'NoneType' object has no attribute 'group'"))?;
     let response = Request::get(link)
         .header("user-agent", USER_AGENT)
         .header("Range", &format!("bytes=0-{}", LINK_HEAD - 1))
         .timeout(Duration::from_secs(60))
         .send()?;
+    if response.status >= 400 {
+        return Err(Error::failed("plugin_failed", format!("the link answered HTTP {}", response.status)));
+    }
     let header = |name: &str| response.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v);
     let total = header("content-range").and_then(|range| range.rsplit_once('/')?.1.parse().ok());
     let size = total.or_else(|| header("content-length")?.parse().ok()).unwrap_or(0);
@@ -121,7 +130,13 @@ export_command!(MediaInfo);
 
 #[cfg(test)]
 mod tests {
-    use super::{report, sections};
+    use super::{file_name, report, sections};
+
+    #[test]
+    fn a_links_query_and_fragment_are_not_part_of_its_name() {
+        assert_eq!(file_name("https://files.test/v/Dune.mkv?token=a/b#t"), Some("Dune.mkv"));
+        assert_eq!(file_name("https://files.test/v/?id=1"), None);
+    }
 
     #[test]
     fn a_real_mkv_reads_as_the_mediainfo_cli_does() {

@@ -36,5 +36,5 @@ description = "HTML caption template. Leave empty for the built-in one."
 type = "integer"
 default = 500
 min = 100
-max = 2000
+max = 600
 description = "How much of the synopsis to keep"

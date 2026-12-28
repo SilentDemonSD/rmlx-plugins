@@ -95,3 +95,48 @@ async fn anime_character_and_manga_read_like_wzml_x() {
     graphql(&mut mock, 200, &recorded("anime.json"));
     mock.check_command(&invocation("anime", "154587")).await.unwrap();
 }
+
+fn visible(markup: &str) -> String {
+    let mut out = String::new();
+    let mut tag = false;
+    for c in markup.chars() {
+        match c {
+            '<' => tag = true,
+            '>' => tag = false,
+            _ if !tag => out.push(c),
+            _ => {}
+        }
+    }
+    out.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")
+}
+
+#[tokio::test]
+async fn site_text_is_escaped_and_captions_fit() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let wasm = build(&dir.join("../../Cargo.toml"), "anilist").unwrap();
+    let mut mock = Mock::load(&wasm, &std::fs::read_to_string(dir.join("plugin.toml")).unwrap()).unwrap();
+
+    let edge = r#"{"relationType":"SEQUEL","node":{"siteUrl":"https://anilist.co/anime/1","title":{"english":"A <b> & B","romaji":"R"}}}"#;
+    let edges = vec![edge; 30].join(",");
+    let body = format!(r#"{{"data":{{"Media":{{"id":999,"relations":{{"edges":[{edges}]}}}}}}}}"#);
+    graphql(&mut mock, 200, &body);
+    let (_, relations) = edited(&mut mock, "anilist:rel:999").await;
+    assert!(relations.text.contains(">A &lt;b&gt; &amp; B</a> (R)"), "{}", relations.text);
+    assert!(visible(&relations.text).encode_utf16().count() <= 1000, "{}", visible(&relations.text).len());
+    assert!(relations.text.ends_with("<code>Sequel</code>"), "whole rows only: {}", relations.text);
+
+    graphql(&mut mock, 200, r#"{"data":{"Media":{"id":5,"format":"A<B","genres":["R&B"]}}}"#);
+    let card = mock.invoke(&invocation("anime", "5"), None).await.unwrap().unwrap();
+    assert!(card.text.contains("<code>A&lt;b</code>") && card.text.contains("#R&amp;B"), "{}", card.text);
+
+    let long = format!("Tom &amp; <i>Jerry</i><br>{}", "x".repeat(1500));
+    let body = format!(
+        r#"{{"data":{{"Media":{{"id":2,"title":{{"romaji":"I <3 & you"}},"siteUrl":"https://anilist.co/manga/2","description":"{long}"}}}}}}"#
+    );
+    graphql(&mut mock, 200, &body);
+    let manga = mock.invoke(&invocation("manga", "x"), None).await.unwrap().unwrap();
+    assert!(manga.text.starts_with("<b>I &lt;3 &amp; you</b>"), "{}", manga.text);
+    assert!(manga.text.contains("<i>Tom &amp; Jerryx"), "{}", manga.text);
+    assert!(manga.text.ends_with("x....</i>\n\n<a href=\"https://anilist.co/manga/2\">AniList Info</a>"));
+    assert!(visible(&manga.text).encode_utf16().count() <= 1024);
+}

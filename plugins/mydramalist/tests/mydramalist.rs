@@ -52,5 +52,16 @@ async fn the_list_then_the_picked_card() {
     let none = Invocation { args: "nothing".into(), ..invocation.clone() };
     let empty = mock.invoke(&none, None).await.unwrap().unwrap();
     assert_eq!(empty.text, "<i>No results found. Try a different title.</i>");
+    let drama = String::from_utf8(recorded("drama.json")).unwrap().replace("Moving", "A <b> & B");
+    mock.fakes.answers.clear();
+    mock.fakes.answer(&format!("{API}/id/746993-moving"), drama);
+    let response = mock.press(&press).await.unwrap().unwrap();
+    let [Action::Send(card), Action::Delete] = response.actions.as_slice() else { panic!("{:?}", response.actions) };
+    assert!(card.text.starts_with("<b>Title:</b> A &lt;b&gt; &amp; B\n"), "{}", card.text);
+
+    mock.fakes.answers.clear();
+    mock.fakes.answer(&format!("{API}/search/q/moving"), recorded("search.json"));
+    mock.fakes.answer(&format!("{API}/id/746993-moving"), recorded("drama.json"));
+    mock.fakes.answer(&format!("{API}/id/58953"), recorded("drama.json"));
     mock.check_command(&invocation).await.unwrap();
 }

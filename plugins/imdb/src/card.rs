@@ -1,8 +1,10 @@
 //! Builds the values an IMDb card's template can use. `fields`: every value for one title; `credits`, `texts`: names
 //! from the answer; `list_to_str`, `list_to_plain`, `list_to_hash`: join lists, the last as hashtags with emoji;
-//! `release_date`: as much of the date as IMDb knows; `genre_emoji`: one per genre.
+//! `release_date`: as much of the date as IMDb knows; `genre_emoji`: one per genre. Every value but the poster's
+//! address is escaped for markup.
 
 use plugin_kit::{capitalize, clip, or, readable_time};
+use rmlx_plugin_api::markup::Text;
 use serde_json::Value;
 
 const LIST_ITEMS: usize = 4;
@@ -109,7 +111,7 @@ pub fn fields(title: &Value, digits: &str) -> Vec<(&'static str, String)> {
     let minutes = title["runtime"]["seconds"].as_u64().unwrap_or_default() / 60;
     let release = release_date(&title["releaseDate"]);
     let rating = &title["ratingsSummary"]["aggregateRating"];
-    vec![
+    let fields = vec![
         ("title", or(&title["originalTitleText"]["text"], "N/A")),
         ("trailer", trailer.map_or("https://imdb.com/".into(), |id| format!("https://www.imdb.com/video/{id}"))),
         ("votes", or(&title["ratingsSummary"]["voteCount"], "N/A")),
@@ -157,5 +159,10 @@ pub fn fields(title: &Value, digits: &str) -> Vec<(&'static str, String)> {
         ("box_domestic", String::new()),
         ("release_country", or(&title["releaseDate"]["country"]["text"], "")),
         ("production_companies", "[]".into()),
-    ]
+    ];
+    let escaped = |(name, value): (_, String)| match name {
+        "poster" => (name, value),
+        _ => (name, Text::plain(&value).to_string()),
+    };
+    fields.into_iter().map(escaped).collect()
 }
