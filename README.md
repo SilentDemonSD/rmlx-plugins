@@ -108,10 +108,12 @@ Start from [rmlx-plugin-template](https://github.com/SilentDemonSD/rmlx-plugin-t
 
 To add one here, create `plugins/<name>/` with a test, then add it to `members` in `Cargo.toml`, to `index.json` and to the tables above. Use the same name everywhere: 2 to 32 of `a-z`, `0-9` and `_`, starting with a letter.
 
+Working with a coding agent? It reads [`AGENTS.md`](AGENTS.md) (Claude Code through `CLAUDE.md`), and [`llms.txt`](llms.txt) lists the pages worth reading.
+
 ## Status
 
 > [!IMPORTANT]
-> RMLX isn't released yet, so these plugins can't be used yet. Building them needs the RMLX plugin crates, which aren't public yet either. **Star** ⭐ [RMLX](https://github.com/SilentDemonSD/RMLX) to follow along.
+> RMLX isn't released yet and its plugin crates (`rmlx-plugin-api`, `rmlx-plugin-mock`) aren't public yet, so only the RMLX team can build a plugin today. **Star** ⭐ [RMLX](https://github.com/SilentDemonSD/RMLX) to follow along.
 
 ## License
 

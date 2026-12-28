@@ -1,0 +1,33 @@
+# RMLX plugins
+
+> The official plugins of RMLX, a Telegram bot that mirrors and leeches files. Each one is a sandboxed WebAssembly component written in Rust: a command, a link resolver or an upload host. Coding agents: read `AGENTS.md` to change or add a plugin here, or use the template to start one in its own repository.
+
+RMLX isn't released yet and its plugin crates (`rmlx-plugin-api`, `rmlx-plugin-mock`) aren't public yet, so only the RMLX team can build a plugin today.
+
+## Guides
+
+- [AGENTS.md](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/AGENTS.md): layout, shared helpers, how to add a plugin, checks and release tags
+- [Plugin API guide](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugin-template/main/AGENTS.md.liquid): functions, types, permissions, `plugin.toml`, limits, tests and an example for each kind, with template tags
+- [Start a new plugin](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugin-template/main/AGENTS.md): the command that generates a project
+- [README.md](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/README.md): what each plugin does and what it needs
+
+## Shared code
+
+- [kit/src/lib.rs](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/kit/src/lib.rs): text, sizes, URL encoding, buttons and replies
+- [kit/src/upload.rs](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/kit/src/upload.rs): files, forms, retries and errors for uploaders
+- [kit/src/telegraph.rs](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/kit/src/telegraph.rs): pages on Telegraph
+
+## Plugins to learn from
+
+- [debrid_link](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/plugins/debrid_link/src/lib.rs): a short resolver with an API key
+- [direct_links](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/plugins/direct_links/src/lib.rs): a resolver for many sites
+- [imdb](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/plugins/imdb/src/lib.rs): a command with buttons and settings
+- [mediainfo](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/plugins/mediainfo/src/lib.rs): a command that reads a replied file
+- [pixeldrain](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/plugins/pixeldrain/src/lib.rs): an uploader that sends with PUT
+- [gofile](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/plugins/gofile/src/lib.rs): an uploader with nested folders
+- [A test](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/plugins/pixeldrain/tests/pixeldrain.rs): recorded answers on the mock host
+
+## Optional
+
+- [index.json](https://raw.githubusercontent.com/SilentDemonSD/rmlx-plugins/main/index.json): what the bot's marketplace reads
+- [RMLX](https://github.com/SilentDemonSD/RMLX): the bot
