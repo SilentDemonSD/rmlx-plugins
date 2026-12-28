@@ -1,5 +1,6 @@
-//! DevUploads (`devuploads_uploader.py`): a file or folder POSTed to the upload server the API hands out,
-//! a folder's links collected on a Telegraph page.
+//! Uploads files to DevUploads. `upload`: sends each file, then gives one link or a Telegraph page of them;
+//! `upload_server`: asks the API where to send; `upload_file`: posts one file, with retries; `set_folder`: moves it to
+//! the chosen folder and only warns on failure.
 
 use std::time::Duration;
 
@@ -14,7 +15,6 @@ use serde_json::Value;
 
 const API: &str = "https://devuploads.com/api";
 
-/// `__get_upload_server`: the key in the query gives `sess_id` and the upload `result` URL.
 fn upload_server(key: &str) -> Result<(String, String), Error> {
     let secrets = [key];
     let query = form(&[("key", key)]);
@@ -30,7 +30,6 @@ fn upload_server(key: &str) -> Result<(String, String), Error> {
     Ok(server)
 }
 
-/// `upload_file` with its tenacity retry: the multipart POST whose `file_code` is the file's link.
 fn upload_file(entry: &Entry, sess_id: &str, server: &str, secrets: &[&str]) -> Result<String, Error> {
     upload::retry(|| {
         let request = Request::post(server).timeout(Duration::from_secs(3600));
@@ -52,7 +51,6 @@ fn upload_file(entry: &Entry, sess_id: &str, server: &str, secrets: &[&str]) -> 
     })
 }
 
-/// `__set_file_folder`: a failure only warns, and never names the key the URL carries.
 fn set_folder(key: &str, code: &str, folder: &str) {
     let query = form(&[("key", key), ("file_code", code), ("fld_id", folder)]);
     let request = Request::get(&format!("{API}/file/set_folder?{query}")).timeout(Duration::from_secs(300));

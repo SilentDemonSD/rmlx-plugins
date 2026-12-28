@@ -1,14 +1,13 @@
-//! speedtest.net's configuration and server list, as `speedtest-cli` 2.1.3 reads them (`get_config`,
-//! `get_servers`, `get_closest_servers`).
+//! Reads speedtest.net's settings and servers. `config`: the client's place, test sizes and time limits; `closest`:
+//! the five nearest servers of a list; `distance`: kilometres between two places; `Config`, `Server`: what the test
+//! and the card use.
 
 use roxmltree::{Document, Node};
 
-/// What the test needs from `speedtest-config.php`.
 pub struct Config {
     pub lat: f64,
     pub lon: f64,
     ignore: Vec<u32>,
-    /// `?threads=` of the server list.
     pub threads: u32,
     pub download_count: u32,
     pub download_length: f64,
@@ -16,7 +15,6 @@ pub struct Config {
     pub upload_length: f64,
 }
 
-/// A server's attributes, as the card shows them.
 #[derive(Debug, Clone, Default)]
 pub struct Server {
     pub id: String,
@@ -59,14 +57,12 @@ pub fn config(xml: &str) -> Result<Config, String> {
     })
 }
 
-/// The great-circle distance in km (`speedtest.py:647-663`).
 fn distance((lat1, lon1): (f64, f64), (lat2, lon2): (f64, f64)) -> f64 {
     let (dlat, dlon) = ((lat2 - lat1).to_radians(), (lon2 - lon1).to_radians());
     let a = (dlat / 2.0).sin().powi(2) + lat1.to_radians().cos() * lat2.to_radians().cos() * (dlon / 2.0).sin().powi(2);
     6371.0 * 2.0 * a.sqrt().atan2((1.0 - a).sqrt())
 }
 
-/// The five closest servers of a list, nearest first; `None` when the list doesn't parse.
 pub fn closest(xml: &str, config: &Config) -> Option<Vec<Server>> {
     let doc = Document::parse(xml).ok()?;
     let mut servers: Vec<Server> = doc

@@ -1,4 +1,5 @@
-//! The result card (`plugins/speedtest/render.py`) and the bits of Python formatting it shows.
+//! The speed test's result card. `Results`: everything the test measured; `card`: the reply's text; `py_float`: a
+//! number as Python prints it; `timestamp`: the current UTC time, with the date worked out from the days since 1970.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -8,7 +9,6 @@ use rmlx_plugin_api::markup::Text;
 use crate::config::Server;
 
 pub struct Results {
-    /// Bits per second.
     pub download: f64,
     pub upload: f64,
     pub ping: f64,
@@ -18,16 +18,13 @@ pub struct Results {
     pub bytes_received: u64,
 }
 
-/// A float as Python's `str` shows it: `12.5`, `12.0`.
 pub fn py_float(value: f64) -> String {
     if value.fract() == 0.0 && value.abs() < 1e16 { format!("{value:.1}") } else { value.to_string() }
 }
 
-/// `datetime.utcnow().isoformat() + "Z"`.
 pub fn timestamp() -> String {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
     let (days, secs) = ((now.as_secs() / 86_400) as i64, now.as_secs() % 86_400);
-    // Howard Hinnant's civil_from_days.
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;

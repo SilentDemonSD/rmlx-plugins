@@ -1,14 +1,13 @@
-//! Just enough HTML for WZML-X's XPath lookups: a tag by name and attribute, its attributes, its text.
+//! Just enough HTML parsing to look up tags. `tags`: every tag of one name; `find`, `attr_of`: the first with a given
+//! attribute, or a value from it; `Tag`: reads a tag's attributes, text and inside; `tag_end`: finds its closing
+//! bracket past quoted values; `decode`: turns entities into characters.
 
-/// An opening tag.
 #[derive(Debug, Clone, Copy)]
 pub struct Tag<'a> {
     attrs: &'a str,
-    /// The page after the tag's `>`.
     rest: &'a str,
 }
 
-/// Every `<name …>` in `html`, in order.
 pub fn tags<'a>(html: &'a str, name: &'a str) -> impl Iterator<Item = Tag<'a>> + 'a {
     let mut at = 0;
     std::iter::from_fn(move || {
@@ -31,17 +30,14 @@ pub fn tags<'a>(html: &'a str, name: &'a str) -> impl Iterator<Item = Tag<'a>> +
     })
 }
 
-/// The first `<name>` whose `attr` is exactly `value`, as `//name[@attr="value"]`.
 pub fn find<'a>(html: &'a str, name: &'a str, attr: &str, value: &str) -> Option<Tag<'a>> {
     tags(html, name).find(|tag| tag.is(attr, value))
 }
 
-/// `//name[@attr="value"]/@want`.
 pub fn attr_of(html: &str, name: &str, attr: &str, value: &str, want: &str) -> Option<String> {
     find(html, name, attr, value)?.attr(want)
 }
 
-/// The `>` closing a tag, skipping quoted values.
 fn tag_end(body: &str) -> Option<usize> {
     let mut quote = None;
     for (i, c) in body.char_indices() {
@@ -56,7 +52,6 @@ fn tag_end(body: &str) -> Option<usize> {
 }
 
 impl<'a> Tag<'a> {
-    /// The attribute's value, entities decoded; an attribute without a value is empty.
     pub fn attr(&self, want: &str) -> Option<String> {
         let mut s = self.attrs;
         loop {
@@ -94,24 +89,20 @@ impl<'a> Tag<'a> {
         self.attr(attr).is_some_and(|v| v == value)
     }
 
-    /// The text right after the tag, up to the next tag, entities decoded: XPath's first `text()`.
     pub fn text(&self) -> String {
         decode(&self.rest[..self.rest.find('<').unwrap_or(self.rest.len())])
     }
 
-    /// The page after the tag, where its children are.
     pub fn rest(&self) -> &'a str {
         self.rest
     }
 
-    /// Up to the first `</name>`: the element's inside when it holds no element of its own name.
     pub fn inner(&self, name: &str) -> &'a str {
         let close = format!("</{name}");
         let lower = self.rest.to_ascii_lowercase();
         &self.rest[..lower.find(&close).unwrap_or(self.rest.len())]
     }
 
-    /// The text nodes inside the element, as XPath's `text()[n]` counts them (`n` from 1).
     pub fn text_node(&self, name: &str, n: usize) -> Option<String> {
         let nodes = self.inner(name).split('<').enumerate().filter_map(|(i, part)| {
             let text = if i == 0 { part } else { part.split_once('>')?.1 };
@@ -121,7 +112,6 @@ impl<'a> Tag<'a> {
     }
 }
 
-/// The entities pages put in links and names.
 pub fn decode(text: &str) -> String {
     if !text.contains('&') {
         return text.into();

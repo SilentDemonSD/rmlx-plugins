@@ -1,5 +1,6 @@
-//! `/mdl` (`/mydramalist`): search MyDramaList through kuryana, then a card for the picked drama (WZML-X
-//! `plugins/mydramalist/mydramalist.py`, `render.py`).
+//! The `/mdl` command, through the Kuryana API. `search`: lists matching dramas as buttons; `card`: sends the picked
+//! drama's card; `drama_fields`: the values a template can use; `pick`: a button that fits Telegram's 64-byte limit;
+//! `items`, `list_to_str`, `list_to_hash`: join lists; `genre_emoji`, `flag_of`: add emoji.
 
 use plugin_kit::{button, clip, fill, flag, or, py, quote, reply};
 use rmlx_plugin_api::command::{Guest, export_command};
@@ -11,10 +12,8 @@ use serde_json::Value;
 
 const API: &str = "https://kuryana.vercel.app";
 const FALLBACK_IMAGE: &str = "https://te.legra.ph/file/5af8d90a479b0d11df298.jpg";
-/// Telegram's callback data limit.
 const MAX_DATA: usize = 64;
 const LIST_ITEMS: usize = 4;
-/// `render.py:6-16`, its link's quotes doubled: §10.4's markup reads `href="…"` only.
 const DEFAULT_TEMPLATE: &str = "<b>Title:</b> {title}
 <b>Also Known As:</b> {aka}
 <b>Rating ⭐️:</b> <i>{rating}</i>
@@ -84,9 +83,6 @@ fn genre_emoji(name: &str) -> &'static str {
     }
 }
 
-/// pycountry's `countries.get(name=…)` for the countries MyDramaList lists; "South Korea", "Taiwan" and "Vietnam"
-/// aren't pycountry names, so they get no flag there either.
-/// ponytail: the countries MyDramaList uses, not all of ISO 3166; add a name when MyDramaList lists a new country.
 fn flag_of(name: &str) -> String {
     let code = match name {
         "Japan" => "JP",
@@ -107,13 +103,11 @@ fn items(value: &Value) -> &[Value] {
     value.as_array().map_or(&[], |items| &items[..items.len().min(LIST_ITEMS)])
 }
 
-/// `list_to_str` (`render.py:62-70`).
 fn list_to_str(value: &Value) -> String {
     let items: Vec<String> = items(value).iter().map(py).collect();
     items.join(", ")
 }
 
-/// `list_to_hash` (`render.py:73-90`).
 fn list_to_hash(values: &[Value], flags: bool, emoji: bool) -> String {
     let parts: Vec<String> = values
         .iter()
@@ -136,7 +130,6 @@ fn list_to_hash(values: &[Value], flags: bool, emoji: bool) -> String {
     parts.join(", ")
 }
 
-/// `drama_fields` (`render.py:93-126`).
 fn drama_fields(drama: &Value, synopsis_limit: usize) -> Vec<(&'static str, String)> {
     let (details, others) = (&drama["details"], &drama["others"]);
     let cast: Vec<String> = items(&drama["casts"])
@@ -173,8 +166,6 @@ fn drama_fields(drama: &Value, synopsis_limit: usize) -> Vec<(&'static str, Stri
     ]
 }
 
-/// `mdl:drama:<slug>`, or the slug's MyDramaList id when the slug would pass Telegram's 64 bytes.
-/// ponytail: assumes kuryana's `/id/<n>` takes the bare id as it takes `<n>-<name>`; unverified while kuryana is down.
 fn pick(slug: &str) -> String {
     let data = format!("mydramalist:drama:{slug}");
     if data.len() <= MAX_DATA { data } else { format!("mydramalist:drama:{}", slug.split('-').next().unwrap_or(slug)) }
@@ -184,7 +175,6 @@ fn close() -> rmlx_plugin_api::types::Button {
     button("Close", "mydramalist:close".into())
 }
 
-/// `mydramalist.py:114-139`.
 fn search(title: &str) -> Reply {
     if title.is_empty() {
         return reply("<b>Format :</b>\n<code>/mdl</code> <i>[movie or drama name]</i>", Vec::new(), None);
@@ -209,7 +199,6 @@ fn search(title: &str) -> Reply {
     reply("<b><i>Dramas found on MyDramaList</i></b>", buttons, None)
 }
 
-/// `mydramalist.py:142-181`: the card goes out as a new message and the list goes.
 fn card(slug: &str) -> Vec<Action> {
     let Some(drama) =
         get(&format!("/id/{slug}")).and_then(|mut p| Some(p.get_mut("data")?.take())).filter(|d| !d.is_null())
@@ -232,7 +221,6 @@ impl Guest for MyDramaList {
         Ok(search(invocation.args.trim()))
     }
 
-    /// The server already refused a press by anyone but the menu's owner.
     fn press(press: ButtonPress) -> Result<Response, Error> {
         let mut parts = press.data.splitn(3, ':').skip(1);
         let actions = match (parts.next(), parts.next()) {

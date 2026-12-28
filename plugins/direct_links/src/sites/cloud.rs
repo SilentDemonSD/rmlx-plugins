@@ -1,4 +1,6 @@
-//! Cloud drives and transfer services.
+//! Cloud drives and transfer services. `yandex_disk`, `onedrive`, `pcloud`, `sourceforge`: one file each;
+//! `wetransfer`: a whole transfer; `swisstransfer`: each file, with a password when it has one; `instagram`: a video
+//! through the API in `instadl_api`; `json_request`: a POST with a JSON body.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -16,8 +18,6 @@ fn json_request(url: &str, body: &Value) -> Request {
     Request::post(url).header("Content-Type", "application/json").body(body.to_string())
 }
 
-/// `direct_link_generator.py:828-841`. WZML-X hands back "No Yandex.Disk links found" as the link itself; here it
-/// keeps the link.
 pub fn yandex_disk(url: &str) -> Out<Files> {
     let found =
         capture(r"\b(https?://(yadi\.sk|disk\.yandex\.(com|ru))\S+)", url, 1).ok_or("No Yandex.Disk links found")?;
@@ -27,7 +27,6 @@ pub fn yandex_disk(url: &str) -> Out<Files> {
     str_of(&answer, "href").map(link).ok_or_else(|| "ERROR: File not found/Download limit reached".into())
 }
 
-/// `885-918`.
 pub fn onedrive(url: &str) -> Out<Files> {
     const BOUNDARY: &str = "6b1b1a3c-0f4e-4d6f-9a51-2f0f1c3a9d7e";
     let mut session = Session::default();
@@ -50,14 +49,12 @@ pub fn onedrive(url: &str) -> Out<Files> {
     str_of(&answer, "@content.downloadUrl").map(link).ok_or_else(|| "ERROR: Direct link not found".into())
 }
 
-/// `2345-2353`.
 pub fn pcloud(url: &str) -> Out<Files> {
     let page = Session::default().get(url)?.text();
     let found = capture(r".downloadlink.:..(https:.*)..", &page, 1).ok_or("ERROR: Direct link not found")?;
     Ok(link(found.replace(r"\/", "/")))
 }
 
-/// `375-394`, without Chrome's TLS fingerprint (H5).
 pub fn sourceforge(url: &str) -> Out<Files> {
     let url = match url.trim_end_matches('/') {
         trimmed if trimmed.ends_with("/download") => url.to_owned(),
@@ -76,7 +73,6 @@ pub fn sourceforge(url: &str) -> Out<Files> {
     web::location(&response).map(link).ok_or_else(|| "ERROR: File Not Found".into())
 }
 
-/// `1493-1512`.
 pub fn wetransfer(url: &str) -> Out<Files> {
     let mut session = Session::default();
     let url = session.get(url)?.url;
@@ -95,7 +91,6 @@ pub fn wetransfer(url: &str) -> Out<Files> {
     }
 }
 
-/// `2434-2528`.
 pub fn swisstransfer(link_: &str) -> Out<Files> {
     const AGENT: &str = "Mozilla/5.0";
     let re = regex_lite::Regex::new(r"^https://www\.swisstransfer\.com/d/([\w-]+)(?:::(\w+))?").ok();
@@ -150,7 +145,6 @@ pub fn swisstransfer(link_: &str) -> Out<Files> {
     Ok(folder.finish())
 }
 
-/// `2531-2562`, through the plugin's setting `instadl_api`; a host other than the default must be in `net:`.
 pub fn instagram(url: &str) -> Out<Files> {
     let api = match config::get("instadl_api") {
         Some(Setting::Text(api)) if !api.is_empty() => api,

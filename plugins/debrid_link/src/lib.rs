@@ -1,5 +1,6 @@
-//! Debrid-Link (`direct_link_generator.py:2565-2595`): a link to a host it supports, unlocked through its API. The
-//! hosts are the manifest's `domains`; with `api_key` set it takes them before the site scrapers (`159-162`).
+//! Resolves links through Debrid-Link once `api_key` is set. `accepts`: claims a link ahead of `direct_links`;
+//! `unlock`: asks the API and lists the files it gives, skipping expired ones; `file`: one file's name, size and
+//! folder; `fail`: an error, marked cancelled when the task was.
 
 use plugin_kit::{form, py, truthy};
 use rmlx_plugin_api::config::{self, Value as Setting};
@@ -9,7 +10,6 @@ use rmlx_plugin_api::task;
 use rmlx_plugin_api::types::{DirectFile, Error, ErrorKind, Resolution, Resolved, Source};
 use serde_json::Value;
 
-/// Above `direct_links`' 10 and below the shortener bypass, in WZML-X's order.
 const PRIORITY: u8 = 20;
 
 fn key() -> Option<String> {

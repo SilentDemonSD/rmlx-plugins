@@ -1,4 +1,6 @@
-//! Hosts whose link is a redirect's `Location`, read without following it (WZML-X's `allow_redirects=False`).
+//! Hosts whose link is a redirect's target, read without following it. `shrdsk`, `lulacloud`, `mp4upload`: one file
+//! each; `send_cm`, `send_cm_file`: send.cm links with their password; `buzzheavier`: a page's download redirect;
+//! `bytes`: a size such as `1.5 GB` as bytes; `transfer_it`: a file through MEGA's API.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -11,7 +13,6 @@ use crate::html;
 use crate::out::{Files, Folder, link, with_headers};
 use crate::web::{self, Out, Session, form_request, json, last_segment, location};
 
-/// `direct_link_generator.py:1532-1551`.
 pub fn shrdsk(url: &str) -> Out<Files> {
     let mut session = Session::default();
     let api = format!("https://us-central1-affiliate2apk.cloudfunctions.net/get_data?shortid={}", last_segment(url));
@@ -22,14 +23,11 @@ pub fn shrdsk(url: &str) -> Out<Files> {
     location(&response).map(link).ok_or_else(|| "ERROR: cannot find direct link in headers".into())
 }
 
-/// `637-647`.
 pub fn lulacloud(url: &str) -> Out<Files> {
     let response = Session::default().send(Request::post(url).header("Referer", url).no_follow())?;
     location(&response).map(link).ok_or_else(|| "ERROR: 'location'".into())
 }
 
-/// `2004-2100`. A folder needs `cf_bypass` (`1953-1966`), whose service no longer resolves, so it fails with
-/// `cf_bypass`'s message as WZML-X's does now.
 pub fn send_cm(url: &str) -> Out<Files> {
     if url.contains("/d/") {
         send_cm_file(url, None)
@@ -40,7 +38,6 @@ pub fn send_cm(url: &str) -> Out<Files> {
     }
 }
 
-/// `1969-2001`.
 fn send_cm_file(link: &str, id: Option<String>) -> Out<Files> {
     let (url, password) = web::password(link);
     let mut session = Session::default();
@@ -64,8 +61,6 @@ fn send_cm_file(link: &str, id: Option<String>) -> Out<Files> {
     Err(if locked { format!("ERROR:\n{PASSWORD}") } else { "ERROR: Direct link not found".into() })
 }
 
-/// `556-611`, without Chrome's TLS fingerprint (H5): it fails where the site wants it. A file page with no redirect
-/// fails, where WZML-X hands back `None` as the link.
 pub fn buzzheavier(url: &str) -> Out<Files> {
     if capture(r"^https?://(?:buzzheavier\.com|bzzhr\.(?:co|to))/[a-zA-Z0-9]+$", url, 0).is_none() {
         return Ok(link(url));
@@ -96,7 +91,6 @@ pub fn buzzheavier(url: &str) -> Out<Files> {
     Ok(folder.finish())
 }
 
-/// `status_utils.py:184-197`.
 fn bytes(text: &str) -> Option<u64> {
     let text = text.to_ascii_lowercase();
     let (unit, scale) = [("k", 1u64 << 10), ("m", 1 << 20), ("g", 1 << 30), ("t", 1 << 40), ("b", 1)]
@@ -106,7 +100,6 @@ fn bytes(text: &str) -> Option<u64> {
     Some((number * scale as f64) as u64)
 }
 
-/// `2386-2417`. The link is the last form's redirect, where WZML-X takes where the redirects end.
 pub fn mp4upload(url: &str) -> Out<Files> {
     const REFERER: &str = "https://www.mp4upload.com/";
     let found = || -> Out<String> {
@@ -133,7 +126,6 @@ pub fn mp4upload(url: &str) -> Out<Files> {
     Ok(with_headers(found, &[("Referer", REFERER)]))
 }
 
-/// `397-424`, without Chrome's TLS fingerprint (H5).
 pub fn transfer_it(url: &str) -> Out<Files> {
     const API: &str = "https://g.api.mega.co.nz/cs";
     const GONE: &str = "ERROR: File Expired or File Not Found";

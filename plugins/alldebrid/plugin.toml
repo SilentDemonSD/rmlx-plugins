@@ -5,7 +5,6 @@ api = "0.3"
 description = "Unlock links, magnets and .torrent files through AllDebrid with -ad, as WZML-X does"
 author = "RMLX"
 permissions = ["net:api.alldebrid.com"]
-# Any link: the bot sends one only with -ad, which names this plugin.
 domains = ["*"]
 
 [config_schema.api_key]

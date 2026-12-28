@@ -1,3 +1,5 @@
+//! Runs the built plugin on the mock host: a replied file and a link each get a Telegraph page.
+
 use std::path::Path;
 
 use rmlx_plugin_mock::http::Method;

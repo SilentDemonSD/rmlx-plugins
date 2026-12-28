@@ -1,3 +1,5 @@
+//! Runs the built plugin on recorded IMDb answers: a search lists titles, and a pick sends the card.
+
 #![cfg(test)]
 
 use std::path::Path;

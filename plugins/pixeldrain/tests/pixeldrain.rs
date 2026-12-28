@@ -1,3 +1,6 @@
+//! Runs the built plugin on the mock host: a file uploads with or without a key, a folder needs one and becomes a
+//! list, and no error shows the key.
+
 #![allow(clippy::unwrap_used, reason = "the helpers load the plugin for tests")]
 
 use std::path::Path;

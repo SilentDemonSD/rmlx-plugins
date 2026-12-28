@@ -1,3 +1,6 @@
+//! Runs the built plugin on the mock host: a folder's links land on a Telegraph page, a single file gives its own
+//! link, and no error shows the account hash.
+
 #![allow(clippy::unwrap_used, reason = "the helpers load the plugin for tests")]
 
 use std::path::Path;

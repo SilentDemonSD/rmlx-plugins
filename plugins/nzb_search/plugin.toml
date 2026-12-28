@@ -4,7 +4,6 @@ kind = "command"
 api = "0.3"
 description = "Search Usenet indexers through Hydra"
 author = "RMLX"
-# hydra_url is the owner's own instance, on any public host.
 permissions = ["net:*"]
 
 [[commands]]

@@ -1,5 +1,6 @@
-//! The anime card's fields and template (`render.py`), the detail sections (`anilist.py:80-143`) and AniList's
-//! markdown (`anilist.py:37-38`).
+//! Turns AniList data into text. `anime_fields`: the values a template can use; `card`: fills the owner's template, or
+//! the built-in one; `section`: a detail button's text, such as tags or characters; `spoiler_of`: splits spoilers from
+//! a description; `plain`: markdown to the markup the bot accepts; `date`, `country`, `hashtag`: format single values.
 
 use plugin_kit::{capitalize, clip, fill, flag, or, py, quote, readable_time, truthy};
 use pulldown_cmark::{Parser, html};
@@ -36,7 +37,6 @@ const MONTHS: [&str; 12] = [
     "December",
 ];
 
-/// `queries.py:3-23`; where WZML-X picks one of several at random, the first.
 fn genre_emoji(name: &str) -> &'static str {
     match name {
         "Action" => "👊",
@@ -72,7 +72,6 @@ fn date(block: &Value) -> String {
     format!("{} {day}, {year}", month.unwrap_or(&""))
 }
 
-/// pycountry's name for the countries AniList gives (`countryOfOrigin` is one of these four).
 fn country(code: &Value) -> String {
     let Some(code) = code.as_str().filter(|c| !c.is_empty()) else { return String::new() };
     let name = match code {
@@ -85,7 +84,6 @@ fn country(code: &Value) -> String {
     format!("{} #{}", flag(code), hashtag(name))
 }
 
-/// `datetime.fromtimestamp(t).strftime("%d %B, %Y")`, in UTC.
 fn day_of(timestamp: i64) -> String {
     let days = timestamp.div_euclid(86_400) + 719_468;
     let (era, doe) = (days.div_euclid(146_097), days.rem_euclid(146_097));
@@ -99,7 +97,6 @@ fn day_of(timestamp: i64) -> String {
     format!("{day:02} {name}, {year}")
 }
 
-/// `anime_fields` (`render.py:56-99`).
 pub fn anime_fields(media: &Value, description_limit: usize) -> Vec<(&'static str, String)> {
     let title = &media["title"];
     let trailer = &media["trailer"];
@@ -152,7 +149,6 @@ pub fn anime_fields(media: &Value, description_limit: usize) -> Vec<(&'static st
     ]
 }
 
-/// The owner's template, or the built-in one when it is unset or doesn't fill (`render.py:102-106`).
 pub fn card(template: &str, fields: &[(&str, String)]) -> String {
     let template = if template.is_empty() { DEFAULT_TEMPLATE } else { template };
     fill(template, fields).or_else(|| fill(DEFAULT_TEMPLATE, fields)).unwrap_or_default().replace("<br>", "")
@@ -162,7 +158,6 @@ fn list(value: &Value, take: usize) -> impl Iterator<Item = &Value> {
     value.as_array().into_iter().flatten().take(take)
 }
 
-/// The text of a detail button: `tags`, `sts`, `rev`, `rel` or `cha`.
 pub fn section(action: &str, media: &Value) -> Option<String> {
     let (head, rows, sep): (&str, Vec<String>, &str) = match action {
         "tags" => {
@@ -232,7 +227,6 @@ pub fn section(action: &str, media: &Value) -> Option<String> {
     Some(format!("{head}\n\n{}", rows.join(sep)))
 }
 
-/// A character's description split into its `~!spoiler!~` and the rest before it (`anilist.py:171-180`).
 pub fn spoiler_of(description: &str) -> (String, &str) {
     let (Some((visible, after)), true) = (description.split_once("~!"), description.contains("!~")) else {
         return (String::new(), description);
@@ -241,8 +235,6 @@ pub fn spoiler_of(description: &str) -> (String, &str) {
     (hidden.replace("~!", "").replace("!~", ""), visible)
 }
 
-/// `markdown(text)` without its paragraphs, with the tags §10.4's markup reads (`anilist.py:37-38`). Other tags
-/// (`<br>`, lists, headings) are dropped, as Telegram's HTML parser drops them for WZML-X.
 pub fn plain(text: &str) -> String {
     let mut html = String::new();
     html::push_html(&mut html, Parser::new(text));

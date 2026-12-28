@@ -1,5 +1,6 @@
-//! PixelDrain (`pixeldrain_uploader.py`): a file PUT to `pixeldrain.com/api/file/{name}`, or a folder uploaded
-//! file by file and collected into a list at `api/list`. Anonymous uploads work; a list needs `PIXELDRAIN_KEY`.
+//! Uploads files to PixelDrain. `upload`: sends one file, or a folder's files gathered into a list; `upload_entry`:
+//! sends one file, with retries; `put`: the request, with the key when set; `create_list`: makes the list, which needs
+//! a key; `file_id`: an answer's ID, or its error; `basic`: the login header.
 
 use std::time::Duration;
 
@@ -13,7 +14,6 @@ use serde_json::{Value, json};
 
 const API: &str = "https://pixeldrain.com/api";
 
-/// aiohttp's `BasicAuth(user, pass)`: base64 of `user:pass` (`base64.py`).
 fn basic(user: &str, pass: &str) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let raw: Vec<u8> = format!("{user}:{pass}").into_bytes();
@@ -29,7 +29,6 @@ fn basic(user: &str, pass: &str) -> String {
     format!("Basic {out}")
 }
 
-/// The PUT a file uploads with (`upload_aiohttp`), anonymous when the key is empty.
 fn put(name: &str, key: &str) -> Request {
     let mut request =
         Request::new(Method::Put, &format!("{API}/file/{}", upload::dotted(name))).timeout(Duration::from_secs(300));
@@ -39,7 +38,6 @@ fn put(name: &str, key: &str) -> Request {
     request
 }
 
-/// `__resp_handler`: the reply's `id`, or WZML-X's error for it.
 fn file_id(answer: &Value, secrets: &[&str]) -> Result<String, Error> {
     if answer.get("success").is_some_and(truthy) || answer.as_object().is_some_and(|o| o.contains_key("id")) {
         return answer["id"]
@@ -53,7 +51,6 @@ fn file_id(answer: &Value, secrets: &[&str]) -> Result<String, Error> {
     Err(upload::fail(format!("Error: {}", answer["message"].as_str().unwrap_or("Unknown Error")), secrets))
 }
 
-/// `upload_aiohttp` with its tenacity retry, for one `Entry`.
 fn upload_entry(entry: &Entry, key: &str) -> Result<String, Error> {
     let secrets = [key];
     upload::retry(|| {
@@ -66,7 +63,6 @@ fn upload_entry(entry: &Entry, key: &str) -> Result<String, Error> {
     })
 }
 
-/// `create_list`: the list's `id`.
 fn create_list(folder: &str, files: Vec<Value>, key: &str) -> Result<String, Error> {
     let secrets = [key];
     let body = json!({"title": folder, "files": files, "anonymous": false}).to_string();

@@ -1,5 +1,6 @@
-//! VikingFile (`vikingfile_uploader.py`): a file or folder POSTed to the upload server the API hands out,
-//! a folder's links collected on a Telegraph page. Anonymous uploads work without the hash.
+//! Uploads files to VikingFile, with or without an account. `upload`: sends each file, then gives one link or a
+//! Telegraph page of them; `get_server`: asks where to send, with a default; `remote_path`: a file's folder on the
+//! site; `upload_file`: posts one file, with retries.
 
 use std::time::Duration;
 
@@ -13,7 +14,6 @@ use serde_json::Value;
 const SERVER_API: &str = "https://vikingfile.com/api/get-server";
 const DEFAULT_SERVER: &str = "https://upload.vikingfile.com";
 
-/// `__get_server`: the API's `server`, fetched once per job; only an `https://` answer is used, else the default.
 fn get_server(server: &mut Option<String>, secrets: &[&str]) -> Result<String, Error> {
     if let Some(server) = server {
         return Ok(server.clone());
@@ -25,13 +25,11 @@ fn get_server(server: &mut Option<String>, secrets: &[&str]) -> Result<String, E
     Ok(found)
 }
 
-/// `_upload_dir`'s `folder_path`: the top folder and the entry's subfolders, under the user folder when set.
 fn remote_path(user_folder: &str, folder: &str, dirs: &[&str]) -> String {
     let rel_root = dirs.iter().fold(folder.to_owned(), |root, dir| format!("{root}/{dir}"));
     if user_folder.is_empty() { rel_root } else { format!("{user_folder}/{rel_root}") }
 }
 
-/// `upload_file` with its tenacity retry: the multipart POST whose answer's `url` is the link.
 fn upload_file(
     entry: &Entry,
     server: &mut Option<String>,

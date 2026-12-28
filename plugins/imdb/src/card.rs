@@ -1,4 +1,6 @@
-//! The card's fields (`imdb.py:94-301`) and WZML-X's list helpers (`304-359`).
+//! Builds the values an IMDb card's template can use. `fields`: every value for one title; `credits`, `texts`: names
+//! from the answer; `list_to_str`, `list_to_plain`, `list_to_hash`: join lists, the last as hashtags with emoji;
+//! `release_date`: as much of the date as IMDb knows; `genre_emoji`: one per genre.
 
 use plugin_kit::{capitalize, clip, or, readable_time};
 use serde_json::Value;
@@ -40,7 +42,6 @@ fn genre_emoji(name: &str) -> &'static str {
     }
 }
 
-/// `list_to_str`: one item as it is, more as `a, b, c, d ...`.
 pub fn list_to_str(items: &[String]) -> String {
     match items {
         [] => String::new(),
@@ -49,12 +50,10 @@ pub fn list_to_str(items: &[String]) -> String {
     }
 }
 
-/// `list_to_plain`.
 fn list_to_plain(items: &[String]) -> String {
     items[..items.len().min(10)].join(", ")
 }
 
-/// `list_to_hash` without flags, which the card never asks for.
 fn list_to_hash(items: &[String], emoji: bool) -> String {
     let tag = |item: &String| {
         let tag = item.replace([' ', '-'], "_");
@@ -76,7 +75,6 @@ fn credits(title: &Value, category: &str) -> Vec<String> {
     credits.iter().filter_map(|c| c["name"]["nameText"]["text"].as_str()).map(String::from).collect()
 }
 
-/// imdbio's `_release_date`: `2010-07-16`, or as much of it as IMDb knows.
 fn release_date(date: &Value) -> Option<String> {
     let year = date["year"].as_u64()?;
     Some(match (date["month"].as_u64(), date["day"].as_u64()) {
@@ -86,7 +84,6 @@ fn release_date(date: &Value) -> Option<String> {
     })
 }
 
-/// `get_poster(id, id=True)`'s fields, from what the GraphQL title carries; the rest are WZML-X's empty values.
 pub fn fields(title: &Value, digits: &str) -> Vec<(&'static str, String)> {
     let not = |text: String, default: &str| if text.is_empty() { default.to_string() } else { text };
     let year = &title["releaseYear"];

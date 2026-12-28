@@ -1,3 +1,5 @@
+//! Runs the built plugin on recorded answers: a search lists dramas, and a pick sends the card.
+
 #![cfg(test)]
 
 use std::path::Path;

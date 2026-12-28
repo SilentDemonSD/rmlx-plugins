@@ -1,4 +1,6 @@
-//! Video hosts.
+//! Video hosts. `doods`, `streamtape`, `streamvid`, `streamhub`: read the link from the player page;
+//! `filelions_and_streamwish`: ask their API with the owner's key and offer the qualities; `origin`: a link's scheme
+//! and host.
 
 use std::time::Duration;
 
@@ -11,13 +13,11 @@ use crate::html;
 use crate::out::{Files, link, with_headers};
 use crate::web::{self, Out, Session, form_request, json, last_segment, str_of};
 
-/// `scheme://host`.
 fn origin(url: &str) -> String {
     let scheme = url.split_once("://").map_or("https", |(scheme, _)| scheme);
     format!("{scheme}://{}", web::host(url).unwrap_or_default())
 }
 
-/// `direct_link_generator.py:2103-2128`.
 pub fn doods(url: &str) -> Out<Files> {
     let url = url.replace("/e/", "/d/");
     let origin = origin(&url);
@@ -33,7 +33,6 @@ pub fn doods(url: &str) -> Out<Files> {
     Ok(with_headers(found, &[("Referer", &format!("{origin}/"))]))
 }
 
-/// `931-945`.
 pub fn streamtape(url: &str) -> Out<Files> {
     let parts: Vec<&str> = url.split('/').collect();
     let id = if parts.len() >= 6 { parts[4] } else { last_segment(url) };
@@ -58,7 +57,6 @@ const FILELIONS: &[&str] = &[
     "mycloudz.cc",
 ];
 
-/// `2194-2260`, with the API keys in the plugin's settings `filelion_api` and `streamwish_api`.
 pub fn filelions_and_streamwish(url: &str) -> Out<Files> {
     let host = web::host(url).unwrap_or_default();
     let origin = origin(url);
@@ -105,7 +103,6 @@ pub fn filelions_and_streamwish(url: &str) -> Out<Files> {
     Err(format!("ERROR: {error}"))
 }
 
-/// `2263-2312`.
 pub fn streamvid(url: &str) -> Out<Files> {
     let url = format!("{}/d/{}", origin(url), last_segment(url));
     let mut session = Session::default();
@@ -144,7 +141,6 @@ pub fn streamvid(url: &str) -> Out<Files> {
     }
 }
 
-/// `2315-2342`.
 pub fn streamhub(url: &str) -> Out<Files> {
     let url = format!("{}/d/{}", origin(url), last_segment(url));
     let mut session = Session::default();

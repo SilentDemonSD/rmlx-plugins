@@ -1,3 +1,6 @@
+//! Runs the built plugin on the mock host: a folder's links land on a Telegraph page, a missing key or refused server
+//! fails clearly, and the key never reaches an error or the log.
+
 #![allow(clippy::unwrap_used, reason = "the helpers load the plugin for tests")]
 
 use std::path::Path;

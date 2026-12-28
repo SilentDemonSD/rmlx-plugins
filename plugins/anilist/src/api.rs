@@ -1,4 +1,6 @@
-//! AniList's GraphQL API (`api.py`), with WZML-X's in-memory cache kept in `kv`: 300 s, at most `CACHE_MAX` entries.
+//! AniList's GraphQL API, with answers kept in `kv` for five minutes. `graphql`: sends a query and logs a failure;
+//! `cached`, `store`: read and fill the cache; `anime`, `character`, `manga`: look one up by name or ID; `banner`: the
+//! card image, or a fallback when it doesn't answer.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -12,11 +14,9 @@ const ANIME: &str = include_str!("anime.graphql");
 const CHARACTER: &str = include_str!("character.graphql");
 const MANGA: &str = include_str!("manga.graphql");
 const CACHE_TTL: u64 = 300;
-/// 16 anime of ~15 KB stay well inside the plugin's 1 MiB of `kv`.
 const CACHE_MAX: usize = 16;
 const INDEX: &str = "cache";
 
-/// An id when the query is all digits, as `query.isdigit()`, otherwise a search.
 pub fn variables(query: &str) -> Value {
     match query.parse::<u64>() {
         Ok(id) if query.bytes().all(|b| b.is_ascii_digit()) => json!({ "id": id }),
@@ -24,7 +24,6 @@ pub fn variables(query: &str) -> Value {
     }
 }
 
-/// `data.<field>`, or none on any failure, logged as WZML-X does.
 fn graphql(query: &str, variables: &Value, field: &str) -> Option<Value> {
     let body = json!({ "query": query, "variables": variables }).to_string();
     let request = Request::post(URL).header("Content-Type", "application/json").header("Accept", "application/json");
@@ -59,7 +58,6 @@ fn cached(key: &str) -> Option<Value> {
     kv::get_json(key).ok()?
 }
 
-/// Best effort: a full `kv` only means the next press asks AniList again.
 fn store(key: &str, value: &Value) {
     let mut index: Vec<(String, u64)> = kv::get_json(INDEX).ok().flatten().unwrap_or_default();
     index.retain(|(k, _)| k != key);
@@ -73,7 +71,6 @@ fn store(key: &str, value: &Value) {
     }
 }
 
-/// A search is asked every time; what it finds is kept by id for the presses on its buttons.
 fn fetch(kind: &str, query: &str, variables: &Value, field: &str) -> Option<Value> {
     let key = variables.get("id").map(|id| format!("{kind}:{id}"));
     if let Some(hit) = key.as_deref().and_then(cached) {
@@ -98,8 +95,6 @@ pub fn manga(search: &str) -> Option<Value> {
     graphql(MANGA, &json!({ "search": search }), "Media")
 }
 
-/// img.anili.st's banner card for `id`, or `fallback` when it doesn't answer: Telegram fetches the photo itself and a
-/// URL it can't fetch would lose the reply (`anilist.py:73-77`, `278-282`).
 pub fn banner(id: &Value, fallback: Option<&str>) -> Option<String> {
     let url = format!("https://img.anili.st/media/{id}");
     match Request::new(Method::Head, &url).discard().send() {

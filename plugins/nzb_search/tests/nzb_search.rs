@@ -1,3 +1,5 @@
+//! Runs the built plugin on a recorded Hydra answer: results land on a Telegraph page, and an empty search says so.
+
 use std::path::Path;
 
 use rmlx_plugin_mock::http::Method;

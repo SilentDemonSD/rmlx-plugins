@@ -1,5 +1,6 @@
-//! Magnets and `.torrent` files (`alldebrid_resolver.py:170-504`): uploaded, polled until AllDebrid has them, then
-//! each file unlocked. A failure deletes the magnet; after a success the handle goes back through `release`.
+//! Magnets and `.torrent` files on AllDebrid. `magnet`, `torrent`: upload one; `wait`: gives the files, or deletes the
+//! magnet on failure; `ready_files`: polls until ready, and stops one with no seeders; `flatten`: lists the file tree;
+//! `unlocked`: each file's direct link and folder; `canonical`, `infohash`: simpler forms of a refused magnet.
 
 use std::time::{Duration, Instant};
 
@@ -17,7 +18,6 @@ const POLL: Duration = Duration::from_secs(5);
 const MAX_DURATION: Duration = Duration::from_secs(7200);
 const READY: u64 = 4;
 
-/// `27-43`: the failed states and their labels.
 fn failed(code: u64) -> Option<&'static str> {
     Some(match code {
         5 => "Upload failed",
@@ -35,8 +35,6 @@ fn failed(code: u64) -> Option<&'static str> {
 
 type Done = (Vec<DirectFile>, Option<String>);
 
-/// `470-485`, `218-255`: the magnet as given, then canonical, then its bare infohash, while AllDebrid calls it
-/// invalid.
 pub fn magnet(magnet: &str) -> Result<Done, Error> {
     super::key()?;
     if magnet.is_empty() {
@@ -62,7 +60,6 @@ pub fn magnet(magnet: &str) -> Result<Done, Error> {
     wait(&entry, text(entry.get("name")).unwrap_or("torrent"))
 }
 
-/// `488-504`, `258-277`. The bot hands over the bytes without their file name.
 pub fn torrent(bytes: Vec<u8>) -> Result<Done, Error> {
     const BOUNDARY: &str = "rmlx-alldebrid-7f3c9a1e";
     let mut body = format!(
@@ -78,7 +75,6 @@ pub fn torrent(bytes: Vec<u8>) -> Result<Done, Error> {
     wait(&entry, text(entry.get("name")).unwrap_or("torrent"))
 }
 
-/// `data[key][0]`, failing on its `error`.
 fn first(data: &Value, key: &str) -> Result<Value, Error> {
     let entry = data.get(key).and_then(|list| list.get(0)).cloned();
     let entry = entry.ok_or_else(|| fail(format!("ERROR: AllDebrid returned no {} data", noun(key))))?;
@@ -92,7 +88,6 @@ fn noun(key: &str) -> &str {
     if key == "files" { "torrent" } else { "magnet" }
 }
 
-/// `289-298`: best effort.
 pub fn delete(id: &str) {
     match post(&format!("{API}/magnet/delete"), &[("ids[]", id)]) {
         Ok(_) => log(Level::Info, &format!("Deleted AllDebrid magnet {id}")),
@@ -100,7 +95,6 @@ pub fn delete(id: &str) {
     }
 }
 
-/// `359-468` from an uploaded entry: the magnet is deleted when anything fails.
 fn wait(entry: &Value, name: &str) -> Result<Done, Error> {
     let id = number(entry.get("id"));
     if id == 0 {
@@ -175,7 +169,6 @@ fn ready_files(id: &str, name: &str) -> Result<Vec<DirectFile>, Error> {
     Ok(files)
 }
 
-/// A file of the magnet's tree: its folder, name, size and AllDebrid link.
 struct Raw {
     folder: String,
     name: String,
@@ -183,7 +176,6 @@ struct Raw {
     link: String,
 }
 
-/// `195-215`.
 fn flatten(nodes: &[Value], prefix: &str, out: &mut Vec<Raw>) {
     for node in nodes.iter().filter(|n| n.is_object()) {
         let name = text(node.get("n"));
@@ -202,8 +194,6 @@ fn flatten(nodes: &[Value], prefix: &str, out: &mut Vec<Raw>) {
     }
 }
 
-/// `310-344`, one at a time where WZML-X unlocks three at once. A file lands in `<magnet name>/<its folders>`, where
-/// WZML-X makes its own name a folder too.
 fn unlocked(file: &Raw, name: &str) -> Option<DirectFile> {
     if file.link.is_empty() {
         return None;
@@ -222,7 +212,6 @@ fn unlocked(file: &Raw, name: &str) -> Option<DirectFile> {
     })
 }
 
-/// `170-178`: the lowercased hash of the first `xt=urn:btih:`.
 fn infohash(magnet: &str) -> Option<String> {
     let query = magnet.split_once('?')?.1;
     query.split('&').filter_map(|pair| pair.split_once('=')).filter(|(k, _)| *k == "xt").find_map(|(_, xt)| {
@@ -233,7 +222,6 @@ fn infohash(magnet: &str) -> Option<String> {
     })
 }
 
-/// `181-192`.
 fn canonical(magnet: &str) -> String {
     let Some(hash) = infohash(magnet) else { return magnet.into() };
     let query = magnet.split_once('?').map_or("", |(_, q)| q);
@@ -244,7 +232,6 @@ fn canonical(magnet: &str) -> String {
     }
 }
 
-/// `parse_qs`'s decoding: `+` is a space, `%XX` a byte.
 fn decode(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());

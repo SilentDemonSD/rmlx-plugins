@@ -1,6 +1,6 @@
-//! WZML-X's direct-link generator (`direct_link_generator.py`) as a resolver: a file host's page becomes the file's
-//! link, or a folder's files with their paths. An error starting `ERROR:` is the task's message; any other keeps the
-//! link, as in WZML-X.
+//! Turns file-host pages into direct downloads. `accepts`: claims web links, below Debrid-Link; `resolve`: runs the
+//! site's function and returns its files or its error. An error starting with `ERROR:` fails the task; any other keeps
+//! the link as it is.
 
 mod cookies;
 mod dispatch;
@@ -13,7 +13,6 @@ use rmlx_plugin_api::resolver::{Guest, export_resolver};
 use rmlx_plugin_api::task;
 use rmlx_plugin_api::types::{Error, ErrorKind, Resolution, Resolved, Source};
 
-/// Below Debrid-Link's, which takes its sites first when its key is set (`direct_link_generator.py:159-162`).
 const PRIORITY: u8 = 10;
 
 struct DirectLinks;

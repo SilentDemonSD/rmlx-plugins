@@ -1,5 +1,6 @@
-//! `/imdb <query|ttID>`: the results list, then the picked title's card through the template (WZML-X
-//! `plugins/imdb/imdb.py`).
+//! The `/imdb` command. `invoke`: lists search results, or the one title an ID names; `press`: shows the picked title
+//! or closes the list; `titles`: narrows results by year and type; `movie`: fills the owner's template, or the
+//! built-in one, and sends the card; `title_id`: finds an ID in the text.
 
 mod api;
 mod card;
@@ -10,8 +11,6 @@ use rmlx_plugin_api::config::{self, Value as Setting};
 use rmlx_plugin_api::types::{Action, ButtonPress, Error, Invocation, Reply, Response};
 use serde_json::Value;
 
-/// WZML-X's `IMDB_TEMPLATE` default before its rich messages (`bot/core/startup.py` at `65a1770^`), also the
-/// manifest's default for `template`.
 const DEFAULT_TEMPLATE: &str = "<b>Title: </b> {title} [{year}]
 <b>Also Known As:</b> {aka}
 <b>Rating ⭐️:</b> <i>{rating}</i>
@@ -37,7 +36,6 @@ fn pick(title: &Value) -> Vec<rmlx_plugin_api::types::Button> {
     vec![button(&text, format!("imdb:movie:{id}"))]
 }
 
-/// The ASCII digits after the first `tt`, any case (`re.search(r"tt(\d+)", title, IGNORECASE)`).
 fn title_id(query: &str) -> Option<&str> {
     let lower = query.to_ascii_lowercase();
     lower.match_indices("tt").find_map(|(at, _)| {
@@ -47,8 +45,6 @@ fn title_id(query: &str) -> Option<&str> {
     })
 }
 
-/// `get_poster(query, bulk=True)`: a trailing year narrows the titles to that year, then to movies and series, each
-/// step only when it leaves something (`imdb.py:94-123`).
 fn titles(query: &str) -> Vec<Value> {
     let query = query.trim().to_lowercase();
     let tail: String = query.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
@@ -66,7 +62,6 @@ fn titles(query: &str) -> Vec<Value> {
     if shows.is_empty() { found } else { shows }
 }
 
-/// `imdb.py:55-91`.
 fn search(query: &str) -> Reply {
     if query.is_empty() {
         let help = "<i>Send Movie / TV Series Name along with /imdb Command or send IMDB URL</i>";
@@ -89,7 +84,6 @@ fn search(query: &str) -> Reply {
     reply("<b><i>Search Results found on IMDb.com</i></b>", buttons, None)
 }
 
-/// `imdb.py:372-574`, the template path: the card goes out as a new message and the list goes.
 fn movie(digits: &str) -> Response {
     let Some(title) = api::title(digits) else {
         return Response { toast: Some("Not Found!".into()), alert: true, actions: vec![Action::Delete] };
@@ -111,7 +105,6 @@ impl Guest for Imdb {
         Ok(search(invocation.args.trim()))
     }
 
-    /// The server already refused a press by anyone but the menu's owner.
     fn press(press: ButtonPress) -> Result<Response, Error> {
         let mut parts = press.data.splitn(3, ':').skip(1);
         Ok(match (parts.next(), parts.next()) {

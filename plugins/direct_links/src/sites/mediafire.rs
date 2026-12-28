@@ -1,4 +1,6 @@
-//! MediaFire files and folders (`direct_link_generator.py:755-815`, `1787-1950`).
+//! MediaFire files and folders. `mediafire`: picks file or folder; `file`: reads a page's link, with its password;
+//! `repair`: follows a retry page; `folder`, `Walk`: list a folder through the API, subfolders first; `scrape`: a
+//! listed file's link, or nothing to skip it.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -49,7 +51,6 @@ fn file(session: &mut Session, url: &str, password: &str) -> Out<Files> {
     }
 }
 
-/// The retry page's "continue" link, resolved from the start.
 fn repair(session: &mut Session, url: &str) -> Out<Files> {
     let page = session.get(url)?.text();
     match html::attr_of(&page, "a", "id", "continue-btn", "href") {
@@ -58,7 +59,6 @@ fn repair(session: &mut Session, url: &str) -> Out<Files> {
     }
 }
 
-/// `scheme://netloc/path`.
 fn without_query(url: &str) -> String {
     url.split(['?', '#']).next().unwrap_or(url).to_owned()
 }
@@ -110,7 +110,6 @@ impl Walk<'_> {
         }
     }
 
-    /// Its subfolders first, then its own files, as WZML-X walks it.
     fn folders(&mut self, key: &str, path: &str) -> Out<()> {
         let content = self.content(key, "folders")?;
         for sub in content["folders"].as_array().into_iter().flatten() {
@@ -128,7 +127,6 @@ impl Walk<'_> {
         Ok(())
     }
 
-    /// A file's page in the folder: its link, or `None` to skip it.
     fn scrape(&self, url: &str) -> Out<Option<String>> {
         let url = without_query(url);
         let mut session = Session::default();

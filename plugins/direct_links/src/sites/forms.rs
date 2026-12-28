@@ -1,4 +1,6 @@
-//! Hosts that hand out the link after a form or a token exchange.
+//! Hosts that give the link after a form or a token exchange. `Fields`, `named_inputs`: a page's form fields, ready to
+//! post back; `devuploads`: trades tokens, then posts the form; `uploadhaven`: waits, then posts the form;
+//! `fuckingfast`: reads the link from the page's script.
 
 use std::time::Duration;
 
@@ -9,8 +11,6 @@ use crate::html::{self, Tag};
 use crate::out::{Files, link};
 use crate::web::{Out, Session, form_request};
 
-/// A form's fields as Python's `{i.get("name"): i.get("value")}`: a later name replaces an earlier one's value, and
-/// `requests` leaves out a field with no value.
 #[derive(Debug, Default)]
 pub(super) struct Fields(Vec<(String, String)>);
 
@@ -45,7 +45,6 @@ fn named_inputs(page: &str) -> impl Iterator<Item = Tag<'_>> {
     html::tags(page, "input").filter(|i| i.attr("name").is_some())
 }
 
-/// `direct_link_generator.py:650-695`.
 pub fn devuploads(url: &str) -> Out<Files> {
     const SITE: &str = "https://gujjukhabar.in/";
     let mut session = Session::default();
@@ -76,7 +75,6 @@ pub fn devuploads(url: &str) -> Out<Files> {
     Ok(link(found))
 }
 
-/// `698-721`: the form is posted back after 15 seconds.
 pub fn uploadhaven(url: &str) -> Out<Files> {
     const NO_DATA: &str = "ERROR: Unable to find link data";
     let mut session = Session::default();
@@ -93,7 +91,6 @@ pub fn uploadhaven(url: &str) -> Out<Files> {
     found.map(link).ok_or_else(|| NO_DATA.into())
 }
 
-/// `614-634`.
 pub fn fuckingfast(url: &str) -> Out<Files> {
     const OPEN: &str =
         r#"window\.open\((?:"(https://fuckingfast\.co/dl/[^"']+)"|'(https://fuckingfast\.co/dl/[^"']+)')"#;

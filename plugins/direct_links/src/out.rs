@@ -1,5 +1,5 @@
-//! What a site gives back: one link, a link with headers (WZML-X's `(link, header)`), or a folder's files (its
-//! `details` dict).
+//! What a site gives back. `link`: one plain link; `with_headers`: a link with the headers its download needs;
+//! `Folder`: collects many files with their paths, and `finish` returns them, or a single link when there is one.
 
 use rmlx_plugin_api::types::DirectFile;
 
@@ -17,7 +17,6 @@ fn owned(headers: &[(&str, &str)]) -> Vec<(String, String)> {
     headers.iter().map(|(n, v)| ((*n).into(), (*v).into())).collect()
 }
 
-/// A folder's files, each downloaded into its `path` with the folder's headers.
 #[derive(Debug, Default)]
 pub struct Folder {
     files: Files,
@@ -39,7 +38,6 @@ impl Folder {
         });
     }
 
-    /// One file goes straight to the downloader with its name, as WZML-X returns `(link, header)` then.
     pub fn finish(mut self) -> Files {
         if let [file] = self.files.as_mut_slice() {
             file.path = None;

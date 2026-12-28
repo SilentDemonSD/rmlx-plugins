@@ -1,3 +1,6 @@
+//! Runs the built plugin on the mock host: with a key it claims a link first and gives a list's files with their
+//! folder.
+
 use std::path::Path;
 
 use rmlx_plugin_mock::http::Method;

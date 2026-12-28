@@ -1,6 +1,7 @@
-//! Gofile (`gofile_uploader.py`): a file into the root folder (or `GOFILE_FOLDER_ID`, or one
-//! `GOFILE_AUTO_CREATE_FOLDER` creates under it), or a folder as a public folder tree; every answer goes
-//! through `__resp_handler`, `status == "ok"` giving `data`.
+//! Uploads a file or a public folder tree to Gofile. `upload`: picks or makes the folders, then sends each file;
+//! `account`: checks the token and finds the root folder; `create_folder`, `set_public`: make a folder anyone can
+//! open; `pick_server`: chooses an upload server; `upload_file`: sends one file, with retries; `resp_data`: an
+//! answer's data, or its error.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -13,7 +14,6 @@ use serde_json::{Value, json};
 
 const API: &str = "https://api.gofile.io";
 
-/// `__resp_handler`: `data` when the status is "ok", else the text after `error-`, or WZML-X's unknown reason.
 fn resp_data(answer: &Value, secrets: &[&str]) -> Result<Value, Error> {
     match answer.get("status").and_then(Value::as_str) {
         Some("ok") => Ok(answer.get("data").cloned().unwrap_or_default()),
@@ -24,7 +24,6 @@ fn resp_data(answer: &Value, secrets: &[&str]) -> Result<Value, Error> {
     }
 }
 
-/// `__getAccount` as `_upload_process` wraps it: the account's `data`, or "GoFile Account Error: {e}".
 fn account(token: &str) -> Result<Value, Error> {
     let secrets = [token];
     let request = Request::get(&format!("{API}/accounts/website")).header("Authorization", &format!("Bearer {token}"));
@@ -37,7 +36,6 @@ fn account(token: &str) -> Result<Value, Error> {
         .map_err(|e| upload::fail(format!("GoFile Account Error: {}", e.detail), &secrets))
 }
 
-/// `create_folder`: `{"parentFolderId": parent, "folderName": name}` with bearer auth.
 fn create_folder(parent: &str, name: &str, token: &str) -> Result<Value, Error> {
     let secrets = [token];
     let mut body = json!({"parentFolderId": parent});
@@ -53,7 +51,6 @@ fn create_folder(parent: &str, name: &str, token: &str) -> Result<Value, Error> 
     resp_data(&answer, &secrets)
 }
 
-/// `__setOptions` with "public"/"true": makes a folder public.
 fn set_public(id: &str, token: &str) -> Result<(), Error> {
     let secrets = [token];
     let request = Request::new(Method::Put, &format!("{API}/contents/{id}/update"))
@@ -65,7 +62,6 @@ fn set_public(id: &str, token: &str) -> Result<(), Error> {
     resp_data(&answer, &secrets).map(|_| ())
 }
 
-/// WZML-X's `data.get("id") or data["folderId"]`.
 fn folder_id_of(data: &Value, secrets: &[&str]) -> Result<String, Error> {
     data.get("id")
         .and_then(Value::as_str)
@@ -74,7 +70,6 @@ fn folder_id_of(data: &Value, secrets: &[&str]) -> Result<String, Error> {
         .ok_or_else(|| upload::fail("GoFile did not return a folder id", secrets))
 }
 
-/// `__getServer` and `choice(servers)`: one upload server's name, picked by `SystemTime` nanos, a plain DNS label.
 fn pick_server(token: &str) -> Result<String, Error> {
     let secrets = [token];
     let response = upload::send(Request::get(&format!("{API}/servers")), &secrets)?;
@@ -93,8 +88,6 @@ fn pick_server(token: &str) -> Result<String, Error> {
     Ok(name.to_owned())
 }
 
-/// `upload_file`: pick a server, then `upload_aiohttp` (the whole POST inside the retry) with `token` and
-/// `folderId` text fields and the file as `file`, named `dotted(name)`.
 fn upload_file(entry: &Entry, folder_id: &str, token: &str) -> Result<Value, Error> {
     let secrets = [token];
     let server = pick_server(token)?;

@@ -1,5 +1,6 @@
-//! `/mediainfo` (`/mi`): reads a replied file or the first 10 MB of a link with revelo, MediaInfoLib's pure-Rust port,
-//! and puts its `mediainfo` text report's sections on a Telegraph page (`plugins/mediainfo/mediainfo.py`).
+//! The `/mediainfo` command, which reads files itself with revelo. `mediainfo`: takes a replied file or a link;
+//! `fetch`: a link's first 10 MB; `read_all`: the replied file, or its start when it's large; `report`: the media
+//! report as text; `sections`: splits it under headings; `page`: puts it on a Telegraph page.
 
 use std::time::Duration;
 
@@ -11,17 +12,14 @@ use rmlx_plugin_api::types::{Attachment, ButtonPress, Error, FileHandle, Invocat
 
 const HELP: &str = "<b>By replying to media:</b>\n<code>/mediainfo or /mi [media]</code>\n\n<b>By reply/sending download link:</b>\n<code>/mediainfo or /mi [link]</code>";
 const USER_AGENT: &str = "Mozilla/5.0 (Linux; Android 12; 2201116PI) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Mobile Safari/537.36";
-/// The first chunk WZML-X reads of a link (`mediainfo.py:36`).
 const LINK_HEAD: u64 = 10_000_000;
 const SECTIONS: [(&str, &str); 5] = [("General", "🗒"), ("Video", "🎞"), ("Audio", "🔊"), ("Text", "🔠"), ("Menu", "🗃")];
 
 struct MediaInfo;
 
-/// A link's first [`LINK_HEAD`] bytes, its name and the size the server gave.
 fn fetch(link: &str) -> Result<(Vec<u8>, String, u64), Error> {
     let name = link.rsplit_once('/').map(|(_, name)| name).filter(|name| !name.is_empty());
     let name = name.ok_or_else(|| Error::failed("plugin_failed", "'NoneType' object has no attribute 'group'"))?;
-    // ponytail: a server that ignores Range answers whole, and more than the host's 16 MiB response limit fails.
     let response = Request::get(link)
         .header("user-agent", USER_AGENT)
         .header("Range", &format!("bytes=0-{}", LINK_HEAD - 1))
@@ -35,7 +33,6 @@ fn fetch(link: &str) -> Result<(Vec<u8>, String, u64), Error> {
     Ok((body, name.into(), size))
 }
 
-/// A replied file whole up to 50 MB, else its first five 1 MiB chunks (`mediainfo.py:44-52`).
 fn read_all(file: FileHandle, size: u64) -> Result<Vec<u8>, Error> {
     let limit = if size <= 50_000_000 { usize::MAX } else { 5 << 20 };
     let mut bytes = Vec::with_capacity(size.min(LINK_HEAD) as usize);
@@ -50,8 +47,6 @@ fn read_all(file: FileHandle, size: u64) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
-/// `mediainfo mediainfo/<name>`'s text report, as WZML-X's relative path showed it, never the bot's own folders. A
-/// file no parser knows gets the General lines the CLI still prints.
 fn report(bytes: &[u8], name: &str) -> String {
     let path = format!("mediainfo/{name}");
     match revelo::Metadata::from_bytes(bytes) {
@@ -60,7 +55,6 @@ fn report(bytes: &[u8], name: &str) -> String {
     }
 }
 
-/// WZML-X's `parseinfo` (`mediainfo.py:69-91`) as nodes: a heading per section, its lines in a `pre`.
 fn sections(out: &str, size: u64, nodes: &mut Vec<Node>) {
     let size_line = format!("File size                                 : {:.2} MiB", size as f64 / (1024.0 * 1024.0));
     let mut pre: Option<String> = None;

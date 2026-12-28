@@ -4,5 +4,4 @@ kind = "uploader"
 api = "0.3"
 description = "Upload to VikingFile, as WZML-X's uphoster does"
 author = "RMLX"
-# The upload server comes from the API's answer and its domain has not been checked against a real account.
 permissions = ["fs:task", "net:vikingfile.com", "net:*.vikingfile.com", "net:api.telegra.ph"]

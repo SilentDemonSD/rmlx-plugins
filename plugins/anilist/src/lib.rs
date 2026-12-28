@@ -1,4 +1,6 @@
-//! `/anime`, `/character`, `/manga` and `/animehelp` against AniList (WZML-X `plugins/anilist/anilist.py`).
+//! The `/anime`, `/character`, `/manga` and `/animehelp` commands. `invoke`: routes a command; `press`: opens a detail
+//! or goes back; `anime_view`, `character_view`: build the cards and their buttons; `manga`: the manga card; `links`:
+//! site links shown under the text.
 
 mod api;
 mod render;
@@ -25,7 +27,6 @@ const NO_ANSWER: &str = "<i>AniList did not answer.</i>";
 
 struct AniList;
 
-/// WZML-X's URL buttons as links under the text: a plugin's buttons are callbacks only.
 fn links(links: &[(&str, &str)]) -> String {
     let links: Vec<String> = links
         .iter()
@@ -86,7 +87,6 @@ fn character(query: &str) -> Reply {
     Reply { photo, ..character_view(&person) }
 }
 
-/// `anilist.py:247-282`.
 fn manga(query: &str) -> Reply {
     if query.is_empty() {
         return reply("<b>Format :</b>\n<code>/manga</code> <i>[search manga]</i>", Vec::new(), None);
@@ -138,7 +138,6 @@ impl Guest for AniList {
         })
     }
 
-    /// `anilist:<action>:<id>`; the server already refused a press by anyone but the menu's owner.
     fn press(press: ButtonPress) -> Result<Response, Error> {
         let mut parts = press.data.splitn(3, ':').skip(1);
         let (action, id) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());

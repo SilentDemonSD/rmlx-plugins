@@ -1,4 +1,6 @@
-//! File hosts whose page, or one form post, gives the link.
+//! File hosts where a page or one form post gives the link, one function per site: `mediafile`, `osdn`, `github`,
+//! `pixeldrain`, `racaty`, `solidfiles`, `krakenfiles`, `uploadee`, `akmfiles`, `tmpsend`, `qiwi` and `berkasdrive`.
+//! `hxfile` also needs the owner's cookies in `hxfile.txt`.
 
 use std::time::Duration;
 
@@ -11,7 +13,6 @@ use crate::out::{Files, link, with_headers};
 use crate::web::{self, Out, Session, json, last_segment, query_param, str_of};
 use crate::{cookies, html};
 
-/// `direct_link_generator.py:724-752`.
 pub fn mediafile(url: &str) -> Out<Files> {
     let mut session = Session::default();
     let page = session.get(url)?.text();
@@ -32,14 +33,12 @@ pub fn mediafile(url: &str) -> Out<Files> {
     token.map(link).ok_or_else(|| "ERROR: list index out of range".into())
 }
 
-/// `817-825`. WZML-X calls `html.xapth`, a typo that fails every osdn link; this looks the link up as meant.
 pub fn osdn(url: &str) -> Out<Files> {
     let page = Session::default().get(url)?.text();
     let found = html::attr_of(&page, "a", "class", "mirror_link", "href").ok_or("ERROR: Direct link not found")?;
     Ok(link(format!("https://osdn.net{found}")))
 }
 
-/// `844-854`.
 pub fn github(url: &str) -> Out<Files> {
     if capture(r"\bhttps?://.*github\.com.*releases\S+", url, 0).is_none() {
         return Err("No GitHub Releases links found".into());
@@ -48,7 +47,6 @@ pub fn github(url: &str) -> Out<Files> {
     web::location(&response).map(link).ok_or_else(|| "ERROR: Can't extract the link".into())
 }
 
-/// `857-882`, with `hxfile.txt` in the plugin's data folder.
 pub fn hxfile(url: &str) -> Out<Files> {
     let jar = cookies::file("hxfile.txt").ok_or("ERROR: hxfile.txt (cookies) Not Found!")?;
     let mut session = Session::default();
@@ -64,14 +62,12 @@ pub fn hxfile(url: &str) -> Out<Files> {
     }
 }
 
-/// `921-928`.
 pub fn pixeldrain(url: &str) -> Out<Files> {
     let code = last_segment(url.trim_end_matches('/')).split('?').next().unwrap_or("");
     let cdn = Session::default().get("https://cdn.pixeldrain.eu.cc/").map_err(|_| "ERROR: Direct link not found")?;
     Ok(link(format!("{}{code}", cdn.url)))
 }
 
-/// `948-959`.
 pub fn racaty(url: &str) -> Out<Files> {
     let mut session = Session::default();
     let url = session.get(url)?.url;
@@ -80,7 +76,6 @@ pub fn racaty(url: &str) -> Out<Files> {
     Ok(link(found))
 }
 
-/// `1036-1051`, with the errors Python names.
 pub fn solidfiles(url: &str) -> Out<Files> {
     const AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_4) AppleWebKit/537.36 (KHTML, like Gecko) \
                          Chrome/36.0.1985.125 Safari/537.36";
@@ -90,7 +85,6 @@ pub fn solidfiles(url: &str) -> Out<Files> {
     str_of(&options, "downloadUrl").map(link).ok_or_else(|| "ERROR: KeyError".into())
 }
 
-/// `1054-1079`.
 pub fn krakenfiles(url: &str) -> Out<Files> {
     let mut session = Session::default();
     let page = session.get(url)?.text();
@@ -107,21 +101,18 @@ pub fn krakenfiles(url: &str) -> Out<Files> {
     str_of(&answer, "url").map(link).ok_or_else(|| "ERROR: KeyError".into())
 }
 
-/// `1082-1091`.
 pub fn uploadee(url: &str) -> Out<Files> {
     let page = Session::default().get(url)?.text();
     let found = html::attr_of(&page, "a", "id", "d_l", "href").ok_or("ERROR: Direct Link not found")?;
     Ok(link(found))
 }
 
-/// `1515-1529`.
 pub fn akmfiles(url: &str) -> Out<Files> {
     let page = Session::default().post_form(url, &[("op", "download2"), ("id", last_segment(url))])?.text();
     let found = html::tags(&page, "a").find(|a| a.attr("class").is_some_and(|c| c.contains("btn btn-dow")));
     found.and_then(|a| a.attr("href")).map(link).ok_or_else(|| "ERROR: Direct link not found".into())
 }
 
-/// `2356-2367`: no request, the download link and its referer.
 pub fn tmpsend(url: &str) -> Out<Files> {
     let path = web::path(url);
     let id = if path.contains("thank-you") || path.contains("download") {
@@ -136,7 +127,6 @@ pub fn tmpsend(url: &str) -> Out<Files> {
     Ok(with_headers(format!("https://tmpsend.com/download?d={id}"), &[("Referer", &referer)]))
 }
 
-/// `2370-2383`.
 pub fn qiwi(url: &str) -> Out<Files> {
     let page = Session::default().get(url)?.text();
     let name = html::find(&page, "h1", "class", "page_TextHeading__VsM7r").ok_or("ERROR: File not found")?.text();
@@ -144,7 +134,6 @@ pub fn qiwi(url: &str) -> Out<Files> {
     Ok(link(format!("https://spyderrock.com/{}.{ext}", last_segment(url))))
 }
 
-/// `2420-2431`: the first script holds the link in base64.
 pub fn berkasdrive(url: &str) -> Out<Files> {
     let page = Session::default().get(url)?.text();
     let script = html::tags(&page, "script").next().map(|s| s.inner("script")).unwrap_or("");

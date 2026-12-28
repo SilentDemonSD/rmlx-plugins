@@ -1,4 +1,7 @@
-//! Helpers the ported plugins share: WZML-X's Python formatting, replies and buttons, and Telegraph pages.
+//! Helpers the plugins share. `fill`: fills a `{name}` template; `py`, `truthy`, `or`, `capitalize`: format JSON
+//! values as Python does; `clip`, `readable_time`, `readable_size`: shorten text, times and sizes; `form`, `quote`:
+//! encode URLs and form bodies; `flag`: country code to emoji; `button`, `rows`, `reply`: build replies and their
+//! buttons.
 
 pub mod telegraph;
 pub mod upload;
@@ -6,8 +9,6 @@ pub mod upload;
 use rmlx_plugin_api::types::{Button, Reply};
 use serde_json::Value;
 
-/// Python's `template.format(**fields)`: `{name}` filled in, `{{` and `}}` kept as braces. None for a name it
-/// doesn't know or a broken brace, where WZML-X falls back to its default template.
 #[must_use]
 pub fn fill(template: &str, fields: &[(&str, String)]) -> Option<String> {
     let mut out = String::with_capacity(template.len() * 2);
@@ -31,7 +32,6 @@ pub fn fill(template: &str, fields: &[(&str, String)]) -> Option<String> {
     Some(out)
 }
 
-/// Python's `str()` of a JSON value: `None` for null, `True` and `False`, numbers as they are.
 #[must_use]
 pub fn py(value: &Value) -> String {
     match value {
@@ -43,7 +43,6 @@ pub fn py(value: &Value) -> String {
     }
 }
 
-/// Python's truthiness of a JSON value, for `x or default`.
 #[must_use]
 pub fn truthy(value: &Value) -> bool {
     match value {
@@ -56,13 +55,11 @@ pub fn truthy(value: &Value) -> bool {
     }
 }
 
-/// `str(value or default)`.
 #[must_use]
 pub fn or(value: &Value, default: &str) -> String {
     if truthy(value) { py(value) } else { default.into() }
 }
 
-/// Python's `str.capitalize()`: the first letter upper case, the rest lower case.
 #[must_use]
 pub fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
@@ -72,7 +69,6 @@ pub fn capitalize(text: &str) -> String {
         .unwrap_or_default()
 }
 
-/// At most `limit` characters, then `ellipsis` when it was cut.
 #[must_use]
 pub fn clip(text: &str, limit: usize, ellipsis: &str) -> String {
     match text.char_indices().nth(limit) {
@@ -81,7 +77,6 @@ pub fn clip(text: &str, limit: usize, ellipsis: &str) -> String {
     }
 }
 
-/// WZML-X's `get_readable_time`: `1d2h3m4s`, leaving out the zero parts.
 #[must_use]
 pub fn readable_time(mut seconds: u64) -> String {
     let mut out = String::new();
@@ -94,7 +89,6 @@ pub fn readable_time(mut seconds: u64) -> String {
     out
 }
 
-/// WZML-X's `get_readable_file_size` (`status_utils.py:133-144`): `1.50MB`.
 #[must_use]
 pub fn readable_size(bytes: f64) -> String {
     const UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
@@ -112,7 +106,6 @@ pub fn readable_size(bytes: f64) -> String {
     format!("{size:.2}{}", UNITS[unit])
 }
 
-/// `application/x-www-form-urlencoded`, for a form body or a query string.
 #[must_use]
 pub fn form(pairs: &[(&str, &str)]) -> String {
     let encode = |text: &str| -> String {
@@ -127,14 +120,12 @@ pub fn form(pairs: &[(&str, &str)]) -> String {
     pairs.iter().map(|(k, v)| format!("{}={}", encode(k), encode(v))).collect::<Vec<_>>().join("&")
 }
 
-/// A country's flag from its two-letter code.
 #[must_use]
 pub fn flag(alpha2: &str) -> String {
     let letters = alpha2.bytes().filter(u8::is_ascii_alphabetic);
     letters.filter_map(|b| char::from_u32(0x1F1E6 + u32::from(b.to_ascii_uppercase() - b'A'))).collect()
 }
 
-/// Python's `urllib.parse.quote`: everything but letters, digits, `_.-~/` percent-encoded.
 #[must_use]
 pub fn quote(text: &str) -> String {
     text.bytes()
@@ -150,7 +141,6 @@ pub fn button(text: &str, data: String) -> Button {
     Button::data(text, &data)
 }
 
-/// WZML-X's `ButtonMaker.build_menu(n)`: `n` buttons a row.
 #[must_use]
 pub fn rows(buttons: Vec<Button>, n: usize) -> Vec<Vec<Button>> {
     buttons.chunks(n).map(<[Button]>::to_vec).collect()

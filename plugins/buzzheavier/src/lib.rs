@@ -1,5 +1,6 @@
-//! BuzzHeavier (`buzzheavier_uploader.py`): a file PUT to `w.buzzheavier.com/{parent}/{name}` (the account's root
-//! when no `BUZZHEAVIER_FOLDER_ID`), or a folder as a real folder tree under that parent.
+//! Uploads a file or a folder tree to BuzzHeavier. `upload`: checks the token, makes the folders and sends each file;
+//! `root_id`: finds the account's root folder; `create_folder`: makes one folder; `upload_entry`: sends one file, with
+//! retries; `extract_id`, `id_text`: read an ID from the API's differing answers.
 
 use std::time::Duration;
 
@@ -13,8 +14,6 @@ use serde_json::{Value, json};
 const API: &str = "https://buzzheavier.com/api";
 const UPLOAD: &str = "https://w.buzzheavier.com";
 
-/// `common.py`'s `extract_id`: a JSON string parsed first (unparsable: the trimmed text without quotes), then an
-/// object's `id`, else `data.id`, else the value itself.
 fn extract_id(value: &Value) -> Value {
     let parsed = match value {
         Value::String(text) => serde_json::from_str::<Value>(text)
@@ -31,12 +30,10 @@ fn extract_id(value: &Value) -> Value {
     parsed
 }
 
-/// Python's `str(id).strip()` of an `extract_id` answer.
 fn id_text(value: &Value) -> String {
     plugin_kit::py(value).trim().to_owned()
 }
 
-/// `__get_root_id`: the account's `rootDirectoryId` (or `data.rootDirectoryId`), else `extract_id` of `/api/fs`.
 fn root_id(token: &str, secrets: &[&str]) -> Result<Option<String>, Error> {
     let bearer = format!("Bearer {token}");
     let account = upload::send(Request::get(&format!("{API}/account")).header("Authorization", &bearer), secrets)?;
@@ -61,7 +58,6 @@ fn root_id(token: &str, secrets: &[&str]) -> Result<Option<String>, Error> {
     Ok(None)
 }
 
-/// `create_folder`: `POST /api/fs/{parent}` with the folder's name; the JSON answer.
 fn create_folder(parent: &str, name: &str, token: &str, secrets: &[&str]) -> Result<Value, Error> {
     let request = Request::post(&format!("{API}/fs/{parent}"))
         .header("Authorization", &format!("Bearer {token}"))
@@ -74,8 +70,6 @@ fn create_folder(parent: &str, name: &str, token: &str, secrets: &[&str]) -> Res
     serde_json::from_slice::<Value>(&response.body).map_err(|e| upload::fail(e, secrets))
 }
 
-/// `upload_aiohttp` with its tenacity retry (`upload_file` 124-136): the file PUT as `w.buzzheavier.com`'s body,
-/// giving `extract_id` of the answer.
 fn upload_entry(entry: &Entry, parent: &str, token: &str, secrets: &[&str]) -> Result<String, Error> {
     upload::retry(|| {
         let name = upload::dotted(entry.name);
@@ -105,7 +99,6 @@ impl Guest for BuzzHeavier {
                 &secrets,
             ));
         }
-        // `is_buzzapi`, the key check before anything else.
         let account = upload::send(
             Request::get(&format!("{API}/account")).header("Authorization", &format!("Bearer {token}")),
             &secrets,
@@ -151,7 +144,6 @@ impl Guest for BuzzHeavier {
         if main_id.is_empty() {
             return Err(upload::fail(format!("Could not retrieve folder ID from response: {main}"), &secrets));
         }
-        // Every subfolder, created once per joined `dirs` path under its parent folder.
         let mut wanted: Vec<String> = Vec::new();
         for entry in &entries {
             let mut prefix = String::new();

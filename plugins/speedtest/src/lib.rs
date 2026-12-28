@@ -1,5 +1,6 @@
-//! `/speedtest` (`/spt`): speedtest.net's test as `speedtest-cli` 2.1.3 runs it for WZML-X
-//! (`plugins/speedtest/speedtest.py`), one request at a time.
+//! The `/speedtest` command, against speedtest.net. `test`: runs the whole test; `fetch_config`, `servers`: get the
+//! settings and nearest servers; `best`: the server with the lowest latency; `measure`: sends requests until time runs
+//! out and gives the speed; `share`: the result image's address.
 
 mod config;
 mod render;
@@ -26,18 +27,15 @@ const LISTS: [&str; 4] = [
 const SHARE: &str = "https://www.speedtest.net/api/api.php";
 const DOWNLOAD_SIZES: [u32; 10] = [350, 500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 4000];
 const TIMEOUT: Duration = Duration::from_secs(10);
-/// A failed ping counts as an hour, as in `speedtest-cli`.
 const NO_ANSWER: f64 = 3600.0;
 
 struct Speedtest;
 
 enum Fail {
-    /// `ConfigRetrievalError`: the configuration couldn't be fetched.
     Config,
     Other(String),
 }
 
-/// Short, so five unreachable servers' three pings each fit the call's time.
 const PING_TIMEOUT: Duration = Duration::from_secs(3);
 
 fn get(url: &str) -> Request {
@@ -52,7 +50,6 @@ fn fetch_config() -> Result<Config, Fail> {
     config(&response.text()).map_err(Fail::Other)
 }
 
-/// The closest servers of the first list that answers.
 fn servers(config: &Config) -> Vec<Server> {
     LISTS
         .iter()
@@ -63,12 +60,10 @@ fn servers(config: &Config) -> Vec<Server> {
         .unwrap_or_default()
 }
 
-/// The folder of a server's upload URL, as `os.path.dirname`.
 fn dirname(url: &str) -> &str {
     url.rsplit_once('/').map_or(url, |(dir, _)| dir)
 }
 
-/// The lowest latency of the servers: three pings each, summed and divided by 6, in ms (`get_best_server`).
 fn best(servers: Vec<Server>) -> Result<(Server, f64), Fail> {
     let mut best: Option<(Server, f64)> = None;
     for server in servers {
@@ -87,7 +82,6 @@ fn best(servers: Vec<Server>) -> Result<(Server, f64), Fail> {
     best.ok_or_else(|| Fail::Other("Unable to connect to servers to test latency.".into()))
 }
 
-/// Sends `requests` one after another until `length` seconds have passed; the bytes moved and the bits per second.
 fn measure(requests: impl Iterator<Item = (Request, u64)>, length: f64) -> (u64, f64) {
     let start = Instant::now();
     let mut bytes = 0;
@@ -105,7 +99,6 @@ fn measure(requests: impl Iterator<Item = (Request, u64)>, length: f64) -> (u64,
     (bytes, bytes as f64 / start.elapsed().as_secs_f64().max(1e-3) * 8.0)
 }
 
-/// The share image's URL (`SpeedtestResults.share`).
 fn share(r: &Results) -> Result<String, Error> {
     let (download, upload) = ((r.download / 1000.0).round() as u64, (r.upload / 1000.0).round() as u64);
     let ping = r.ping.round() as u64;

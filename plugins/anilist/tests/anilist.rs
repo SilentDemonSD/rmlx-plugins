@@ -1,3 +1,6 @@
+//! Runs the built plugin on recorded AniList answers and checks the anime, character and manga cards, their buttons
+//! and their spoilers.
+
 #![cfg(test)]
 
 use std::path::Path;

@@ -1,5 +1,6 @@
-//! AllDebrid for `-ad` (`alldebrid_resolver.py`): a link unlocked, or a magnet or `.torrent` torrented by AllDebrid
-//! and its files unlocked. The bot asks this plugin only for `-ad` tasks, which name it.
+//! Resolves `-ad` tasks through AllDebrid. `resolve`: picks a link, magnet or torrent; `unlock`: turns a link into
+//! direct files; `call`, `post`: API requests whose errors never show the key; `api_error`: explains a refusal;
+//! `release`: deletes a failed task's magnet from the account.
 
 mod magnet;
 
@@ -18,7 +19,6 @@ const AGENT: &str = "wzmlx";
 const USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-/// `alldebrid_resolver.py:43-57`.
 const FRIENDLY: &[(&str, &str)] = &[
     ("AUTH_BAD_APIKEY", "ALLDEBRID_API_KEY is invalid"),
     ("AUTH_BLOCKED", "AllDebrid account is blocked"),
@@ -43,7 +43,6 @@ fn fail(message: impl Into<String>) -> Error {
     error
 }
 
-/// `75-78`.
 fn key() -> Result<String, Error> {
     match config::get("api_key") {
         Some(Setting::Text(key)) if !key.trim().is_empty() => Ok(key.trim().into()),
@@ -51,7 +50,6 @@ fn key() -> Result<String, Error> {
     }
 }
 
-/// `65-72`.
 fn api_error(error: &Value, link: &str) -> String {
     let code = error.get("code").filter(|c| truthy(c)).map_or_else(|| "UNKNOWN".into(), |c| py(c).trim().to_owned());
     let message = error.get("message").filter(|m| truthy(m)).map_or_else(|| "Unknown AllDebrid error".into(), py);
@@ -63,8 +61,6 @@ fn api_error(error: &Value, link: &str) -> String {
     }
 }
 
-/// `81-114`, `data` of a successful answer. `query` follows `agent` and `apikey`; `link` names the link in an API
-/// error. An HTTP error shows its status only: WZML-X's shows the URL, which holds the key.
 fn call(path: &str, query: &[(&str, &str)], body: Option<(&str, Vec<u8>)>, link: &str) -> Result<Value, Error> {
     let key = key()?;
     let mut fields = vec![("agent", AGENT), ("apikey", key.as_str())];
@@ -92,13 +88,11 @@ fn call(path: &str, query: &[(&str, &str)], body: Option<(&str, Vec<u8>)>, link:
     data.ok_or_else(|| fail("ERROR: AllDebrid response missing 'data' object"))
 }
 
-/// A form `POST` (`117-121`).
 fn post(path: &str, fields: &[(&str, &str)]) -> Result<Value, Error> {
     let body = form(fields).into_bytes();
     call(path, &[], Some(("application/x-www-form-urlencoded", body)), "")
 }
 
-/// `int(value or 0)`.
 fn number(value: Option<&Value>) -> u64 {
     value
         .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)).or_else(|| v.as_str()?.parse().ok()))
@@ -109,15 +103,12 @@ fn text(value: Option<&Value>) -> Option<&str> {
     value.and_then(Value::as_str).filter(|s| !s.is_empty())
 }
 
-/// `124-126`.
 fn basename(link: &str) -> &str {
     let path = link.split(['?', '#']).next().unwrap_or(link);
     let path = path.split_once("://").map_or(path, |(_, rest)| rest.split_once('/').map_or("", |(_, path)| path));
     Some(path.trim_end_matches('/').rsplit('/').next().unwrap_or("")).filter(|n| !n.is_empty()).unwrap_or("file")
 }
 
-/// `129-167`. Streams land in a folder named after the link's file, where WZML-X also gives each one a folder of its
-/// own name.
 fn unlock(link: &str) -> Result<Vec<DirectFile>, Error> {
     let data = call(&format!("{API}/link/unlock"), &[("link", link)], None, link)?;
     let filename = text(data.get("filename")).unwrap_or_else(|| basename(link));
@@ -161,7 +152,6 @@ impl Guest for AllDebrid {
         Ok(Resolution { resolved: Resolved::Direct(files), release })
     }
 
-    /// The download failed: the magnet leaves the AllDebrid history (`task_listener.py:678-684`).
     fn release(handle: String) {
         magnet::delete(&handle);
     }

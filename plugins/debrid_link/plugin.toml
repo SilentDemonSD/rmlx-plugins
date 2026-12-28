@@ -5,7 +5,6 @@ api = "0.3"
 description = "Direct links from Debrid-Link for the hosts it supports, as WZML-X's DEBRID_LINK_API does"
 author = "RMLX"
 permissions = ["net:debrid-link.com"]
-# WZML-X's Debrid-Link list (`direct_link_generator.py:29-143`).
 domains = [
     "1fichier.com",
     "*.1fichier.com",

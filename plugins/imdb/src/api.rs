@@ -1,4 +1,5 @@
-//! IMDb's GraphQL API, the one host imdbio reaches without a browser's TLS fingerprint.
+//! IMDb's GraphQL API. `graphql`: sends a query and returns its data; `search`: titles matching a text; `title`:
+//! everything the card shows about one title.
 
 use rmlx_plugin_api::http::Request;
 use rmlx_plugin_api::log::{Level, log};
@@ -31,7 +32,6 @@ fn graphql(query: String) -> Option<Value> {
     payload.get_mut("data").map(Value::take)
 }
 
-/// `search_title(term).titles`: the term goes in as a quoted string, never spliced raw as imdbio does.
 pub fn search(term: &str) -> Vec<Value> {
     let quoted = serde_json::to_string(term).unwrap_or_default();
     let Some(data) = graphql(SEARCH.replace("__TERM__", &quoted)) else { return Vec::new() };
@@ -39,7 +39,6 @@ pub fn search(term: &str) -> Vec<Value> {
     edges.iter().map(|edge| &edge["node"]["entity"]).filter(|title| title["id"].is_string()).cloned().collect()
 }
 
-/// `get_movie(digits)`.
 pub fn title(digits: &str) -> Option<Value> {
     let digits = digits.trim_start_matches("tt");
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {

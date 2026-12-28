@@ -4,7 +4,6 @@ kind = "command"
 api = "0.3"
 description = "Measure the server's network speed"
 author = "RMLX"
-# speedtest.net's servers are hosts of their own, picked from its list at run time.
 permissions = ["net:*"]
 
 [[commands]]

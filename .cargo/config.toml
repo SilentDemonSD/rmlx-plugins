@@ -1,3 +1,2 @@
-# The RMLX crates come from a private repository: let git use the local credential.
 [net]
 git-fetch-with-cli = true

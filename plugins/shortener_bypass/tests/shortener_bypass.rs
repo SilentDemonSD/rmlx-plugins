@@ -1,3 +1,5 @@
+//! Runs the built plugin on recorded pages: an ouo link resolves to its target, and other links are declined.
+
 use std::path::Path;
 
 use rmlx_plugin_mock::http::Method;

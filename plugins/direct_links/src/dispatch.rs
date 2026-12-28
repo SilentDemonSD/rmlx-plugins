@@ -1,6 +1,5 @@
-//! The domain dispatch of `direct_link_generator.py:146-359`, in its order. The shortener bypass (D13) and
-//! Debrid-Link (D15) are their own plugins; a site not ported (D12's Drive sharers) falls through to "No Direct link
-//! function found", which keeps the link.
+//! Picks the function for a link's site. `resolve`: matches the link's host against each site's domains in order,
+//! answers for sites that shut down, and refuses an unknown host so the link is kept as it is.
 
 use crate::out::Files;
 use crate::sites::{cloud, forms, gofile, hosts, linkbox, mediafire, protected, redirects, terabox, video};

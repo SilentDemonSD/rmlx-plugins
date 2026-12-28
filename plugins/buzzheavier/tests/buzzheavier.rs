@@ -1,3 +1,6 @@
+//! Runs the built plugin on the mock host: a folder uploads as a tree, a bad or missing token fails clearly, and no
+//! error shows the token.
+
 #![allow(clippy::unwrap_used, reason = "the helpers load the plugin for tests")]
 
 use std::path::Path;

@@ -1,5 +1,7 @@
-//! What WZML-X's uploaders (`uphoster_utils/`) share: secret-safe errors, the task's file layout, retries and
-//! multipart bodies (`base.py`, `pixeldrain_uploader.py`, `devuploads_uploader.py`).
+//! What the uploaders share. `Params`: the host's settings for this upload; `scrub`, `fail`, `send`: keep secrets out
+//! of errors; `layout`: sorts a task's files into folders; `put_file`, `post_form`: send a file as a body or a
+//! multipart form; `retry`: three tries with growing waits; `check_cancelled`: stops a cancelled task; `links_page`: a
+//! Telegraph page of links; `total`: the job's size in bytes.
 
 use std::fmt::Display;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -10,10 +12,8 @@ use rmlx_plugin_api::task;
 use rmlx_plugin_api::types::{Error, ErrorKind, TaskFile};
 use serde_json::{Value, json};
 
-/// The multipart part file `post_form` writes into the task folder.
 const PART: &str = "rmlx-upload.part";
 
-/// The host's params for this upload: `job.destination` parsed as a JSON object; anything else is empty.
 pub struct Params(serde_json::Map<String, Value>);
 
 impl Params {
@@ -22,13 +22,11 @@ impl Params {
         Self(destination.and_then(|d| serde_json::from_str(d).ok()).unwrap_or_default())
     }
 
-    /// A string param, "" when unset or not a string.
     #[must_use]
     pub fn text(&self, key: &str) -> &str {
         self.0.get(key).and_then(Value::as_str).unwrap_or("")
     }
 
-    /// A bool param, false when unset. Accepts a JSON bool, or the strings "true"/"True"/"1".
     #[must_use]
     pub fn flag(&self, key: &str) -> bool {
         match self.0.get(key) {
@@ -39,7 +37,6 @@ impl Params {
     }
 }
 
-/// `text` with every non-empty secret replaced by `…`, `<` and `>` removed (`base.py:111`), cut to 300 chars.
 #[must_use]
 pub fn scrub(text: &str, secrets: &[&str]) -> String {
     let mut out = text.to_owned();
@@ -49,29 +46,24 @@ pub fn scrub(text: &str, secrets: &[&str]) -> String {
     out.chars().take(300).collect::<String>().replace(['<', '>'], "")
 }
 
-/// `Error::failed("plugin_failed", scrub(detail, secrets))`.
 pub fn fail(detail: impl Display, secrets: &[&str]) -> Error {
     Error::failed("plugin_failed", scrub(&detail.to_string(), secrets))
 }
 
-/// The error's `detail` and every `args` value scrubbed; kind and key kept.
 fn scrub_error(mut error: Error, secrets: &[&str]) -> Error {
     error.detail = scrub(&error.detail, secrets);
     error.args = error.args.into_iter().map(|(k, v)| (k, scrub(&v, secrets))).collect();
     error
 }
 
-/// `request.send()` whose failure is scrubbed: the host's refusals and timeouts name the URL, which can carry a key.
 pub fn send(request: Request, secrets: &[&str]) -> Result<Response, Error> {
     request.send().map_err(|e| scrub_error(e, secrets))
 }
 
-/// `HTTP {status}: {body}` as WZML-X writes it (`pixeldrain_uploader.py:58`), scrubbed.
 pub fn http_error(response: &Response, secrets: &[&str]) -> Error {
     fail(format!("HTTP {}: {}", response.status, response.text()), secrets)
 }
 
-/// What a task's files are: `Entry`s sorted by path, and the folder's name.
 pub struct Layout<'a> {
     pub single: bool,
     pub folder: String,
@@ -80,14 +72,10 @@ pub struct Layout<'a> {
 
 pub struct Entry<'a> {
     pub file: &'a TaskFile,
-    /// The file's name (last component).
     pub name: &'a str,
-    /// The folders between the task's folder and the file, outermost first. Empty for a file in the top folder.
     pub dirs: Vec<&'a str>,
 }
 
-/// `single`: exactly one file and its path has no `/`. Otherwise a folder upload: when every path has at least two
-/// components and they share the first one, that first component is the top folder; else `folder` is `name`.
 #[must_use]
 pub fn layout<'a>(files: &'a [TaskFile], name: &str) -> Layout<'a> {
     let mut paths: Vec<(&TaskFile, Vec<&str>)> = files.iter().map(|f| (f, f.path.split('/').collect())).collect();
@@ -114,14 +102,11 @@ pub fn layout<'a>(files: &'a [TaskFile], name: &str) -> Layout<'a> {
     Layout { single, folder: top.map(str::to_owned).unwrap_or_else(|| name.into()), entries }
 }
 
-/// WZML-X's `basename.replace(" ", ".")` (gofile, pixeldrain, buzzheavier).
 #[must_use]
 pub fn dotted(name: &str) -> String {
     name.replace(' ', ".")
 }
 
-/// Re-opens the task file by path (a handle can't be rewound) and PUTs it as the body. `request` carries the URL
-/// and headers; this adds the body, sends with `send`, closes the file.
 pub fn put_file(request: Request, file: &TaskFile, secrets: &[&str]) -> Result<Response, Error> {
     let handle = fs::open(Folder::Task, &file.path, Mode::Read)?;
     let out = send(request.file(handle), secrets);
@@ -129,9 +114,6 @@ pub fn put_file(request: Request, file: &TaskFile, secrets: &[&str]) -> Result<R
     out
 }
 
-/// POSTs a multipart/form-data body: the text `fields` in order, then the file as `file_field` named `file_name`.
-/// The host has no multipart body, so this writes preamble + the task file + trailer into the task folder as
-/// `rmlx-upload.part`, sends it as `Body::File`, and always removes it afterwards, also on failure.
 pub fn post_form(
     request: Request,
     fields: &[(&str, &str)],
@@ -154,7 +136,6 @@ pub fn post_form(
     out
 }
 
-/// The file copied in 1 MiB `fs::read` chunks from a handle opened fresh by path, between `head` and `tail`.
 fn write_part(part: fs::FileHandle, head: &[u8], tail: &[u8], file: &TaskFile) -> Result<(), Error> {
     fs::write(part, head)?;
     let handle = fs::open(Folder::Task, &file.path, Mode::Read)?;
@@ -175,8 +156,6 @@ fn write_part(part: fs::FileHandle, head: &[u8], tail: &[u8], file: &TaskFile) -
     fs::write(part, tail)
 }
 
-/// Pure: the multipart pieces. Returns (`Content-Type` value, bytes before the file, bytes after it).
-/// `"`, CR and LF in names and values become `%22`, `%0D`, `%0A`.
 #[must_use]
 pub fn multipart_head(fields: &[(&str, &str)], file_field: &str, file_name: &str) -> (String, Vec<u8>, Vec<u8>) {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
@@ -214,8 +193,6 @@ fn cancelled() -> Error {
     }
 }
 
-/// Three tries, waiting 4 s then 8 s between them (`tenacity wait_exponential(multiplier=2, min=4, max=8)`,
-/// `stop_after_attempt(3)`), the last error returned. Stops at once with `Cancelled` when `task::cancelled()`.
 pub fn retry<T>(mut attempt: impl FnMut() -> Result<T, Error>) -> Result<T, Error> {
     for wait in [Duration::from_secs(4), Duration::from_secs(8)] {
         if task::cancelled() {
@@ -232,13 +209,10 @@ pub fn retry<T>(mut attempt: impl FnMut() -> Result<T, Error>) -> Result<T, Erro
     attempt()
 }
 
-/// `Err(Cancelled)` when the task was cancelled (`task::cancelled()`), else Ok. Called between files.
 pub fn check_cancelled() -> Result<(), Error> {
     if task::cancelled() { Err(cancelled()) } else { Ok(()) }
 }
 
-/// A Telegraph page of links, as `<p>{i}. <a href="{url}">{name}</a></p>` per link (`devuploads_uploader.py:99-106`),
-/// through `crate::telegraph::create_page`; returns `https://telegra.ph/{path}`.
 pub fn links_page(title: &str, links: &[(String, String)]) -> Result<String, Error> {
     let nodes = links
         .iter()
@@ -251,7 +225,6 @@ pub fn links_page(title: &str, links: &[(String, String)]) -> Result<String, Err
     Ok(format!("https://telegra.ph/{path}"))
 }
 
-/// A job's total bytes, for `task::progress(done, Some(total))`.
 #[must_use]
 pub fn total(files: &[TaskFile]) -> u64 {
     files.iter().map(|f| f.size).sum()

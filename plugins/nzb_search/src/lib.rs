@@ -1,5 +1,6 @@
-//! `/nzbsearch` (`/ns`): searches Hydra's newznab `api` and lists the results on a Telegraph page
-//! (`plugins/nzb_search/nzb_search.py`).
+//! The `/nzbsearch` command, through the owner's NZBHydra. `invoke`: searches and replies with a page's link;
+//! `search`: asks Hydra, keeping the API key out of errors; `page`: the first 100 results, largest first, as Telegraph
+//! nodes; `child`: one field of a result; `setting`: reads the address and key.
 
 use std::time::Duration;
 
@@ -29,7 +30,6 @@ fn setting(key: &str) -> String {
     }
 }
 
-/// Hydra's items, or WZML-X's reason the search failed (`nzb_search.py:55-101`).
 fn search(query: &str) -> Result<Vec<Item>, String> {
     let base = setting("hydra_url");
     if base.is_empty() {
@@ -42,7 +42,6 @@ fn search(query: &str) -> Result<Vec<Item>, String> {
         Request::get(&url).header("User-Agent", USER_AGENT).timeout(Duration::from_secs(15)).send().map_err(
             |e| match e.kind {
                 ErrorKind::Timeout => "NZBHydra connection timed out".to_owned(),
-                // The detail names the URL, which carries the API key.
                 _ if key.is_empty() => e.detail,
                 _ => e.detail.replace(&params, "…").replace(&key, "…"),
             },
@@ -73,7 +72,6 @@ fn child<'a>(item: roxmltree::Node<'a, '_>, name: &str) -> Option<&'a str> {
     item.children().find(|n| n.has_tag_name(name)).and_then(|n| n.text())
 }
 
-/// The page's nodes (`nzb_search.py:104-145`): the first 100 items, largest first.
 fn page(mut items: Vec<Item>) -> Vec<Node> {
     items.truncate(100);
     items.sort_by_key(|item| std::cmp::Reverse(item.size));

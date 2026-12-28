@@ -1,4 +1,6 @@
-//! Hosts that take a `link::password`: 1fichier (`direct_link_generator.py:962-1033`) and EasyUpload (`2131-2191`).
+//! Hosts that take a password as `link::password`. `fichier`: 1fichier links, with its wait and password messages;
+//! `easyupload`: EasyUpload links, with a captcha token; `captcha_token`: trades the captcha's anchor token for a
+//! response token.
 
 use rmlx_plugin_api::http::Request;
 
@@ -56,7 +58,6 @@ pub fn fichier(link_: &str) -> Out<Files> {
     }
 }
 
-/// The reCAPTCHA v3 parameters WZML-X sends.
 const RECAPTCHA: &[(&str, &str)] = &[
     ("k", "6LfWajMdAAAAAGLXz_nxz2tHnuqa-abQqC97DIZ3"),
     ("ar", "1"),
@@ -97,7 +98,6 @@ pub fn easyupload(link_: &str) -> Out<Files> {
     }
 }
 
-/// `get_captcha_token` (`362-372`): the anchor's token traded for a response token.
 fn captcha_token(session: &mut Session) -> Out<Option<String>> {
     const API: &str = "https://www.google.com/recaptcha/api2";
     let anchor = session.get(&format!("{API}/anchor?{}", web::query(RECAPTCHA)))?.text();

@@ -1,5 +1,6 @@
-//! ouo.io and ouo.press short links (`url_shortener_bypass.py`). The target goes back as a folder of one link, so the
-//! other resolvers take it next and it stays the link when none does (`direct_link_generator.py:151-158`).
+//! Opens ouo.io and ouo.press short links. `accepts`: claims them before every other resolver; `ouo`: posts the site's
+//! two forms and reads the final redirect; `Session`: carries cookies between requests; `csrf`: a page's form token;
+//! `resolve`: returns the target as a link, so other resolvers can take it next.
 
 use std::time::Duration;
 
@@ -14,7 +15,6 @@ const USER_AGENT: &str =
 
 struct ShortenerBypass;
 
-/// The engine fails the task with a detail starting `ERROR:`, as WZML-X's `DirectDownloadLinkException`.
 fn fail(message: impl Into<String>) -> Error {
     Error::failed("plugin_failed", message.into())
 }
@@ -25,7 +25,6 @@ fn host(url: &str) -> Option<String> {
     Some(host.split(':').next()?.to_ascii_lowercase())
 }
 
-/// The value of the first `<input>` named `_token` (`url_shortener_bypass.py:10-29`).
 fn csrf(html: &str) -> String {
     let attr = |tag: &str, name: &str| -> Option<String> {
         let mut rest = tag;
@@ -46,7 +45,6 @@ fn csrf(html: &str) -> String {
         .unwrap_or_default()
 }
 
-/// One session's cookies, carried by hand as `curl_cffi`'s session does.
 #[derive(Default)]
 struct Session(Vec<(String, String)>);
 
@@ -78,8 +76,6 @@ fn post(url: &str, referer: &str, fields: &[(&str, &str)]) -> Request {
         .body(form(fields))
 }
 
-/// GET the landing page, POST `/go/<id>`, POST `/xreallcygo/<id>`, whose redirect is the target
-/// (`url_shortener_bypass.py:32-98`).
 fn ouo(link: &str) -> Result<String, Error> {
     let normalized = link.replace("ouo.press", "ouo.io");
     let (scheme, rest) = normalized.split_once("://").ok_or_else(|| fail("ERROR: Invalid URL"))?;
@@ -122,7 +118,6 @@ fn ouo(link: &str) -> Result<String, Error> {
 impl Guest for ShortenerBypass {
     fn accepts(source: Source) -> Option<u8> {
         let Source::Url(url) = source else { return None };
-        // First, as WZML-X tries a shortener before every other generator.
         host(&url).filter(|host| OUO.iter().any(|d| host.contains(d))).map(|_| u8::MAX)
     }
 

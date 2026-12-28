@@ -1,9 +1,8 @@
-//! Cookie files the owner puts in the plugin's data folder (`data/plugins/direct_links/`), as WZML-X reads
-//! `hxfile.txt` and `terabox.txt` from the bot's folder.
+//! Reads the cookie files the owner puts in the plugin's data folder. `file`: a file's text, or nothing when it's
+//! missing; `netscape`: a Netscape `cookies.txt` as domain, name and value.
 
 use rmlx_plugin_api::fs::{self, Folder, Mode};
 
-/// The file's text, or `None` when it isn't there.
 pub fn file(name: &str) -> Option<String> {
     let handle = fs::open(Folder::PluginData, name, Mode::Read).ok()?;
     let mut bytes = Vec::new();
@@ -17,7 +16,6 @@ pub fn file(name: &str) -> Option<String> {
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-/// A Netscape `cookies.txt` as `(domain, name, value)`; `#HttpOnly_` lines count, other `#` lines don't.
 pub fn netscape(text: &str) -> Vec<(&str, &str, &str)> {
     text.lines()
         .filter_map(|line| {

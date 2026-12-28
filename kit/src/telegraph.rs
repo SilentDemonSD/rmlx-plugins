@@ -1,5 +1,6 @@
-//! Telegraph pages through `api.telegra.ph` with the plugin's own account, its token kept in `kv`
-//! (`telegraph_helper.py`, `telegraph_utils.py:193-257`). Pages are built as nodes; no HTML is parsed.
+//! Telegraph pages through `api.telegra.ph`, built as nodes, never from HTML. `text`, `tag`, `br`: make nodes;
+//! `create_page`: publishes them and returns the page's path; `token`: the plugin's own account, kept in `kv`; `call`:
+//! sends one API request.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -10,7 +11,6 @@ use serde_json::{Value, json};
 
 use crate::form;
 
-/// A Telegraph node: a text string, or `{tag, children}`.
 pub type Node = Value;
 
 const API: &str = "https://api.telegra.ph";
@@ -33,10 +33,6 @@ pub fn br() -> Node {
     json!({ "tag": "br" })
 }
 
-/// Creates a page and returns its path.
-///
-/// # Errors
-/// Telegraph refused, or couldn't be reached.
 pub fn create_page(title: &str, content: &[Node]) -> Result<String, Error> {
     let token = token()?;
     let content = Value::from(content.to_vec()).to_string();

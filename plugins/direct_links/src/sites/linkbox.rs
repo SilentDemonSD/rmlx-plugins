@@ -1,4 +1,6 @@
-//! LinkBox shares through its API (`direct_link_generator.py:1554-1660`).
+//! LinkBox shares through its API. `linkbox`: tells a single file from a folder; `single`: one shared file; `list`: a
+//! folder and its subfolders; `data`: the answer, or the API's message; `name`: a file's name with its extension added
+//! when missing.
 
 use serde_json::Value;
 
@@ -26,7 +28,6 @@ struct Walk<'a> {
     folder: Folder,
 }
 
-/// `data`, or the API's message.
 fn data(answer: &mut Value) -> Out<Value> {
     let data = answer["data"].take();
     if truthy(&data) {
@@ -38,7 +39,6 @@ fn data(answer: &mut Value) -> Out<Value> {
     })
 }
 
-/// The name with its `sub_type` as extension when it lacks it.
 fn name(item: &Value) -> String {
     let mut name = str_of(item, "name").unwrap_or_default().to_owned();
     if let Some(ext) = str_of(item, "sub_type").filter(|e| !e.is_empty() && !name.trim().ends_with(e)) {

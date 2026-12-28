@@ -1,3 +1,6 @@
+//! Runs the built plugin on recorded pages: passwords, forms, folders, cookie files, API keys and redirects each give
+//! the right files, and a dead or unknown site gives the right message.
+
 #![cfg(test)]
 
 use std::path::Path;
@@ -20,7 +23,6 @@ fn answer(mock: &mut Mock, method: Method, url: &str, body: &str) {
     mock.fakes.answers.push(Answer { method, url: url.into(), status: 200, headers: Vec::new(), body });
 }
 
-/// The files, or the error the task would show.
 async fn resolve(mock: &mut Mock, link: &str) -> Result<Vec<DirectFile>, String> {
     match mock.resolve(&Source::Url(link.into())).await.unwrap() {
         Ok(resolution) => match resolution.resolved {
@@ -144,7 +146,6 @@ async fn a_redirect_is_read_not_followed() {
     let download = "https://shrdsk.me/download/tok";
     mock.fakes.answers.push(Answer { method: Method::Get, url: download.into(), status: 302, headers, body: vec![] });
 
-    // Followed, the target's host isn't declared and the mock refuses it.
     assert_eq!(urls(&resolve(&mut mock, "https://shrdsk.me/abc").await.unwrap()), [target]);
 }
 

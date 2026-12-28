@@ -1,5 +1,7 @@
-//! TeraBox shares with the owner's login cookies (`direct_link_generator.py:1094-1401`), read from `terabox.txt` or
-//! `cookies.txt` in the plugin's data folder.
+//! TeraBox shares, opened with the owner's cookies from `terabox.txt` or `cookies.txt`. `terabox`: lists a share's
+//! files with their links; `load_cookies`: reads the login; `parse_share`: the share's ID and password; `Share`:
+//! `bootstrap` opens it, `crawl` and `walk` list folders, `dlink` gets a file's link; `check`: turns an API error into
+//! a message.
 
 use std::time::Duration;
 
@@ -81,7 +83,6 @@ fn parse_share(url: &str) -> Out<(String, String)> {
     Ok((surl, password))
 }
 
-/// `errno` other than 0 or none fails with `what`.
 fn check(data: &Value, what: &str) -> Out<()> {
     match &data["errno"] {
         Value::Null => Ok(()),
@@ -95,7 +96,6 @@ struct Share {
     surl: String,
     js_token: String,
     pcftoken: String,
-    /// The share's own folder, cut from each file's path.
     base: String,
 }
 
@@ -171,7 +171,6 @@ impl Share {
         Ok(folder.finish())
     }
 
-    /// Every file under `dir` (the share's root when `None`), as `(path, name, dlink, fs_id)`.
     fn walk(&mut self, dir: Option<&str>, files: &mut Vec<(String, String, String, u64)>) -> Out<()> {
         for page in 1.. {
             let page_number = page.to_string();
@@ -226,7 +225,6 @@ impl Share {
         Ok(())
     }
 
-    /// `__resolve_dlinks` for one file.
     fn dlink(&mut self, info: &Value, fs_id: &str) -> Out<Option<String>> {
         let field = |key: &str| py(&info[key]);
         let shareid = if info["shareid"].is_null() { field("share_id") } else { field("shareid") };

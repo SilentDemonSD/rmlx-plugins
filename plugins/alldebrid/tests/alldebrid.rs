@@ -1,3 +1,6 @@
+//! Runs the built plugin on the mock host: a link unlocks, a bad key says so, and a magnet with no seeders times out
+//! and is deleted.
+
 use std::path::Path;
 
 use rmlx_plugin_mock::http::Method;

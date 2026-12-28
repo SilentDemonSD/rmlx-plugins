@@ -1,4 +1,6 @@
-//! Gofile files and folders through its API (`direct_link_generator.py:1663-1784`).
+//! Gofile files and folders through its API. `gofile`: opens a guest account and walks the link; `salt`: the token
+//! salt from the site's script, or a fallback; `Walk`: lists a folder and its subfolders, adding each file with its
+//! path; `hex`: bytes as text.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -11,7 +13,6 @@ use super::{PASSWORD, capture};
 use crate::out::{Files, Folder};
 use crate::web::{self, Out, Session, USER_AGENT, json, last_segment, size_of, str_of};
 
-/// The salt WZML-X falls back to when the site's script doesn't give one.
 const SALT: &str = "12af056dacea0b";
 
 pub fn gofile(link: &str) -> Out<Files> {
@@ -41,7 +42,6 @@ pub fn gofile(link: &str) -> Out<Files> {
     Ok(walk.folder.finish())
 }
 
-/// `_gofile_salt` (`1663-1671`): the 14 hex digits after `generateWT` in the site's script.
 fn salt(session: &mut Session) -> String {
     let Ok(script) = session.get("https://gofile.io/js/wt.obf.js").map(|r| r.text()) else { return SALT.into() };
     let Ok(escape) = Regex::new(r"\\x([0-9a-f]{2})") else { return SALT.into() };

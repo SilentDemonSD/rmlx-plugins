@@ -4,7 +4,6 @@ kind = "resolver"
 api = "0.3"
 description = "Direct links from file hosts, as WZML-X's direct-link generator makes them"
 author = "RMLX"
-# fs:plugin-data: the hxfile.txt and terabox.txt cookie files the owner puts there.
 permissions = [
     "fs:plugin-data",
     "net:1024tera.com",
@@ -237,7 +236,6 @@ permissions = [
     "net:vidhideapi.com",
     "net:www.google.com",
 ]
-# The link hosts it takes; the R.I.P ones answer that the site is gone.
 domains = [
     "1024tera.com",
     "*.1024tera.com",

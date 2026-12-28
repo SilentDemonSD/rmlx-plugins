@@ -1,3 +1,5 @@
+//! Runs the built plugin on a mock speed test server: the card shows the nearest server that answers.
+
 use std::path::Path;
 
 use rmlx_plugin_mock::http::Method;
@@ -49,7 +51,6 @@ async fn the_card_shows_the_nearest_answering_server() {
 
     let reply = mock.invoke(&speedtest(), None).await.unwrap().unwrap();
     assert_eq!(reply.photo.as_deref(), Some("http://www.speedtest.net/result/123456.png"));
-    // 10 sizes, 4 requests each, of 1000 bytes.
     let lines: Vec<&str> = reply.text.lines().collect();
     assert_eq!(lines[0], "➲ <b><i>SPEEDTEST INFO</i></b>");
     assert_eq!(lines[3], "┠ <b>Ping:</b> <code>0.0 ms</code>");
