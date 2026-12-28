@@ -1,8 +1,11 @@
 [package]
 name = "anilist"
 version = "1.0.0"
+description = "Search AniList for anime, characters and manga"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

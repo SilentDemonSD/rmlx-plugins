@@ -1,8 +1,11 @@
 [package]
 name = "vikingfile"
 version = "0.1.0"
+description = "Upload to VikingFile, as WZML-X's uphoster does"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

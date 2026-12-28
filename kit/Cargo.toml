@@ -1,8 +1,11 @@
 [package]
 name = "plugin-kit"
 version.workspace = true
+description = "What the RMLX plugins share: Python-style formatting, replies and buttons, Telegraph pages and uploads"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [dependencies]

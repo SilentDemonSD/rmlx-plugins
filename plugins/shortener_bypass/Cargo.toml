@@ -1,8 +1,11 @@
 [package]
 name = "shortener_bypass"
 version = "0.1.0"
+description = "Bypass ouo.io and ouo.press short links"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

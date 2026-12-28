@@ -1,8 +1,11 @@
 [package]
 name = "debrid_link"
 version = "0.1.0"
+description = "Direct links from Debrid-Link for the hosts it supports, as WZML-X's DEBRID_LINK_API does"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

@@ -1,8 +1,11 @@
 [package]
 name = "mydramalist"
 version = "1.0.0"
+description = "Search MyDramaList for dramas and movies"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

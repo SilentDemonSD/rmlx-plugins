@@ -1,8 +1,11 @@
 [package]
 name = "imdb"
 version = "1.0.0"
+description = "Search IMDB for titles and post a formatted card"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

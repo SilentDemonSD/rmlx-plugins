@@ -1,8 +1,11 @@
 [package]
 name = "direct_links"
 version = "0.1.0"
+description = "Direct links from file hosts, as WZML-X's direct-link generator makes them"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

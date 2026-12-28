@@ -1,8 +1,11 @@
 [package]
 name = "gofile"
 version = "0.1.0"
+description = "Upload to Gofile, as WZML-X's uphoster does"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

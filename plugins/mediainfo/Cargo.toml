@@ -1,8 +1,11 @@
 [package]
 name = "mediainfo"
 version = "0.1.0"
+description = "Read MediaInfo of a replied media or a direct link"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]

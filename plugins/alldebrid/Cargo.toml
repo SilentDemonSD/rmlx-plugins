@@ -1,8 +1,11 @@
 [package]
 name = "alldebrid"
 version = "0.1.0"
+description = "Unlock links, magnets and .torrent files through AllDebrid with -ad, as WZML-X does"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [lib]
