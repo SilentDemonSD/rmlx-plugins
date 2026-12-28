@@ -24,8 +24,7 @@ fn file_name(link: &str) -> Option<&str> {
 }
 
 fn fetch(link: &str) -> Result<(Vec<u8>, String, u64), Error> {
-    let name =
-        file_name(link).ok_or_else(|| Error::failed("plugin_failed", "'NoneType' object has no attribute 'group'"))?;
+    let name = file_name(link).ok_or_else(|| Error::failed("plugin_failed", "that link doesn't end in a file name"))?;
     let response = Request::get(link)
         .header("user-agent", USER_AGENT)
         .header("Range", &format!("bytes=0-{}", LINK_HEAD - 1))

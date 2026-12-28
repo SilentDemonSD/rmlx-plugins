@@ -4,7 +4,7 @@ The official plugins of [RMLX](https://github.com/SilentDemonSD/RMLX), a Telegra
 
 This page covers this repository: the layout, the shared `kit`, and how to add or change a plugin. The plugin API itself (functions, types, `plugin.toml`, limits, the mock host, common errors) is in [the guide of rmlx-plugin-template](https://github.com/SilentDemonSD/rmlx-plugin-template/blob/main/AGENTS.md.liquid). Read it first. If you can't open it, read the plugin named under [Which plugin to copy](#which-plugin-to-copy).
 
-> **Not yet:** RMLX isn't released yet and its plugin crates (`rmlx-plugin-api`, `rmlx-plugin-mock`) aren't public yet, so only the RMLX team can build a plugin today. If cargo can't fetch them, stop and say so: don't write your own.
+> **Good to know:** the plugin crates `rmlx-plugin-api` and `rmlx-plugin-mock` are on crates.io, so you can build and test a plugin today. The RMLX bot itself isn't released yet, so you can't run one in a bot yet. If cargo can't fetch the crates, stop and say so: don't write your own.
 
 A plugin doesn't have to live here. For one in its own repository, generate a project from [rmlx-plugin-template](https://github.com/SilentDemonSD/rmlx-plugin-template).
 
@@ -122,7 +122,7 @@ Put a helper in `kit/` when a second plugin needs it.
 4. Add a row to the right table in `README.md`: what it does, what the owner must set, and every permission.
 5. Run `just check` and commit `Cargo.lock` too.
 
-**New uploaders:** the bot can't pick one yet. `/uphoster` knows `gofile`, `buzzheavier`, `pixeldrain`, `devuploads` and `vikingfile` only, and passes their keys in `job.destination`. A new uploader reads its keys from its own `[config_schema]`, as `streamtape` does. Say in the README that the bot can't pick it yet.
+**New uploaders:** the bot can't pick a new one yet. `/uphoster` knows `gofile`, `buzzheavier`, `pixeldrain`, `devuploads`, `vikingfile` and `streamtape` only, and passes their keys in `job.destination`. A new uploader reads its keys from its own `[config_schema]`, as `streamtape` can too. Say in the README that the bot can't pick it yet.
 
 **A resolver's priority:** the highest wins. `direct_links` and `alldebrid` use 10, `real_debrid` 15 and `debrid_link` 20. An error the user should see starts with `ERROR:`. On any other error the bot keeps the link as it is.
 

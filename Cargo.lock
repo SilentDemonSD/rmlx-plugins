@@ -1242,7 +1242,8 @@ checksum = "9a6da8edf9209e64241f0a9866fa508032d3ba5c13f6a273c931f3b07295b694"
 [[package]]
 name = "rmlx-plugin-api"
 version = "0.3.1"
-source = "git+https://github.com/SilentDemonSD/RMLX-dev?rev=8f4a0017e59012ac3dfb6b40ecdda0673cdad6da#8f4a0017e59012ac3dfb6b40ecdda0673cdad6da"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4559b902a38ac60b9bb7328f3614dbc93003a0898914abf6b8e88567c26182e"
 dependencies = [
  "semver",
  "serde",
@@ -1255,8 +1256,9 @@ dependencies = [
 
 [[package]]
 name = "rmlx-plugin-mock"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/SilentDemonSD/RMLX-dev?rev=8f4a0017e59012ac3dfb6b40ecdda0673cdad6da#8f4a0017e59012ac3dfb6b40ecdda0673cdad6da"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bcdac4e26421c582df40019a6aa036fdcdf4334ae656a8c8c263991c810fdc69"
 dependencies = [
  "rmlx-plugin-api",
  "wasmtime",
