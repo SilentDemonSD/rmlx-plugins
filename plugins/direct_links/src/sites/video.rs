@@ -98,7 +98,7 @@ pub fn filelions_and_streamwish(url: &str) -> Out<Files> {
             "h" => "\nHD",
             _ => "",
         });
-        error.push_str(&format!(" <code>{origin}/{code}_{name}</code>"));
+        error.push_str(&format!(" {origin}/{code}_{name}"));
     }
     Err(format!("ERROR: {error}"))
 }
@@ -130,7 +130,7 @@ pub fn streamvid(url: &str) -> Out<Files> {
         if !links.is_empty() {
             let mut error = String::from("\nProvide a quality to download the video\nAvailable Quality:");
             for (href, quality) in links {
-                error.push_str(&format!("\n{} <code>{href}</code>", quality.trim()));
+                error.push_str(&format!("\n{} {href}", quality.trim()));
             }
             return Err(format!("ERROR: {error}"));
         }

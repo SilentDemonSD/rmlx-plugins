@@ -14,8 +14,8 @@ pub mod video;
 
 use regex_lite::Regex;
 
-pub const PASSWORD: &str = "\n<b>This link requires a password!</b>\n- Insert <b>::</b> after the link and write the \
-                            password after the sign.\n\n<b>Example:</b> link::my password\n";
+pub const PASSWORD: &str = "\nThis link requires a password!\n- Insert :: after the link and write the password after \
+                            the sign.\n\nExample: link::my password\n";
 
 pub fn capture(pattern: &str, text: &str, group: usize) -> Option<String> {
     Regex::new(pattern).ok()?.captures(text)?.get(group).map(|m| m.as_str().to_owned())

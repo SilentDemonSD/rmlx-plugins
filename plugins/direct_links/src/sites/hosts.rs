@@ -50,7 +50,7 @@ pub fn github(url: &str) -> Out<Files> {
 pub fn hxfile(url: &str) -> Out<Files> {
     let jar = cookies::file("hxfile.txt").ok_or("ERROR: hxfile.txt (cookies) Not Found!")?;
     let mut session = Session::default();
-    for (_, name, value) in cookies::netscape(&jar) {
+    for (name, value) in cookies::of(&jar, &["hxfile.co"]) {
         session.cookie(name, value);
     }
     let url = url.trim();

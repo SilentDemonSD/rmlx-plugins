@@ -5,7 +5,7 @@ use crate::out::Files;
 use crate::sites::{cloud, forms, gofile, hosts, index, linkbox, mediafire, protected, redirects, terabox, video};
 use crate::web::{self, Out};
 
-const TERABOX: &[&str] = &[
+pub const TERABOX: &[&str] = &[
     "terabox.com",
     "nephobox.com",
     "4funbox.com",

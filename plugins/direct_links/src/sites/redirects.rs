@@ -32,7 +32,7 @@ pub fn send_cm(url: &str) -> Out<Files> {
     if url.contains("/d/") {
         send_cm_file(url, None)
     } else if !url.contains("/s/") {
-        send_cm_file(url, Some(last_segment(url).to_owned()))
+        send_cm_file(url, Some(last_segment(web::password(url).0).to_owned()))
     } else {
         Err("ERROR: Con't bypass cloudflare".into())
     }
@@ -41,13 +41,12 @@ pub fn send_cm(url: &str) -> Out<Files> {
 fn send_cm_file(link: &str, id: Option<String>) -> Out<Files> {
     let (url, password) = web::password(link);
     let mut session = Session::default();
-    let mut locked = false;
-    let id = match id {
-        Some(id) => id,
+    let (id, locked) = match id {
+        Some(id) => (id, password.is_some()),
         None => {
             let page = session.get(url)?.text();
-            locked = html::find(&page, "input", "name", "password").is_some();
-            html::attr_of(&page, "input", "name", "id", "value").ok_or("ERROR: file_id not found")?
+            let locked = html::find(&page, "input", "name", "password").is_some();
+            (html::attr_of(&page, "input", "name", "id", "value").ok_or("ERROR: file_id not found")?, locked)
         }
     };
     let mut fields = vec![("op", "download2"), ("id", id.as_str())];

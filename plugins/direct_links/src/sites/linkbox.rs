@@ -66,7 +66,8 @@ impl Walk<'_> {
                 if self.title.is_empty() {
                     self.title = str_of(item, "name").unwrap_or_default().to_owned();
                 }
-                self.list(item["id"].as_u64().unwrap_or_default(), &sub)?;
+                let id = size_of(&item["id"]).ok_or("ERROR: Folder id not found")?;
+                self.list(id, &sub)?;
             } else if has_url {
                 if path.is_empty() {
                     path.clone_from(&self.title);

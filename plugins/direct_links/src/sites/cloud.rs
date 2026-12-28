@@ -1,18 +1,29 @@
 //! Cloud drives and transfer services. `yandex_disk`, `onedrive`, `pcloud`, `sourceforge`: one file each;
-//! `wetransfer`: a whole transfer; `swisstransfer`: each file, with a password when it has one; `instagram`: a video
-//! through the API in `instadl_api`; `json_request`: a POST with a JSON body.
+//! `wetransfer`: a whole transfer; `swisstransfer`: each file, with a password when it has one; `transfer`: a
+//! SwissTransfer link's ID and password; `answered`: a site's answer, cut for an error; `instagram`: a video through
+//! the API in `instadl_api`; `json_request`: a POST with a JSON body.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use plugin_kit::py;
+use plugin_kit::{clip, py};
 use rmlx_plugin_api::config::{self, Value as Setting};
-use rmlx_plugin_api::http::Request;
+use rmlx_plugin_api::http::{Request, Response};
 use serde_json::{Value, json as object};
 
 use super::capture;
 use crate::html;
 use crate::out::{Files, Folder, link, with_headers};
 use crate::web::{self, Out, Session, json, query_param, str_of};
+
+fn answered(response: &Response) -> String {
+    clip(&response.text(), 200, "...")
+}
+
+fn transfer(link: &str) -> Option<(String, String)> {
+    let re = regex_lite::Regex::new(r"^https://www\.swisstransfer\.com/d/([\w-]+)(?:::(.+))?").ok()?;
+    let found = re.captures(link)?;
+    Some((found[1].to_owned(), found.get(2).map_or("", |m| m.as_str()).to_owned()))
+}
 
 fn json_request(url: &str, body: &Value) -> Request {
     Request::post(url).header("Content-Type", "application/json").body(body.to_string())
@@ -93,12 +104,9 @@ pub fn wetransfer(url: &str) -> Out<Files> {
 
 pub fn swisstransfer(link_: &str) -> Out<Files> {
     const AGENT: &str = "Mozilla/5.0";
-    let re = regex_lite::Regex::new(r"^https://www\.swisstransfer\.com/d/([\w-]+)(?:::(\w+))?").ok();
-    let Some(found) = re.as_ref().and_then(|re| re.captures(link_)) else {
+    let Some((id, password)) = transfer(link_) else {
         return Err(format!("ERROR: Invalid SwissTransfer link format {link_}"));
     };
-    let id = found[1].to_owned();
-    let password = found.get(2).map_or("", |m| m.as_str()).to_owned();
     let mut details =
         Request::get(&format!("https://www.swisstransfer.com/api/links/{id}")).header("User-Agent", AGENT);
     details = if password.is_empty() {
@@ -108,10 +116,10 @@ pub fn swisstransfer(link_: &str) -> Out<Files> {
     };
     let response = details.send().map_err(web::net)?;
     if response.status != 200 {
-        return Err(format!("ERROR: Error fetching file details {}, {}", response.status, response.text()));
+        return Err(format!("ERROR: Error fetching file details {}, {}", response.status, answered(&response)));
     }
     let answer: Value = serde_json::from_slice(&response.body)
-        .map_err(|_| format!("ERROR: Error parsing JSON response {}", response.text()))?;
+        .map_err(|_| format!("ERROR: Error parsing JSON response {}", answered(&response)))?;
     let data = &answer["data"];
     let (container, host) = (str_of(data, "containerUUID"), str_of(data, "downloadHost"));
     let (Some(container), Some(host), Some(files)) = (container, host, data["container"]["files"].as_array()) else {
@@ -122,7 +130,8 @@ pub fn swisstransfer(link_: &str) -> Out<Files> {
         let request = json_request("https://www.swisstransfer.com/api/generateDownloadToken", &body);
         let response = request.header("User-Agent", AGENT).send().map_err(web::net)?;
         if response.status != 200 {
-            return Err(format!("ERROR: Error generating download token {}, {}", response.status, response.text()));
+            let (status, text) = (response.status, answered(&response));
+            return Err(format!("ERROR: Error generating download token {status}, {text}"));
         }
         Ok(response.text().trim().replace('"', ""))
     };
@@ -158,4 +167,15 @@ pub fn instagram(url: &str) -> Out<Files> {
     let answer = json(&response)?;
     let video = (str_of(&answer, "status") == Some("success")).then(|| str_of(&answer["data"], "videoUrl")).flatten();
     video.map(link).ok_or_else(|| "ERROR: Failed to retrieve video URL.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::transfer;
+
+    #[test]
+    fn a_password_keeps_its_symbols() {
+        let found = transfer("https://www.swisstransfer.com/d/ab-1::p@ss w:rd!");
+        assert_eq!(found, Some(("ab-1".into(), "p@ss w:rd!".into())));
+    }
 }

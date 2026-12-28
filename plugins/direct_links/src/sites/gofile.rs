@@ -83,7 +83,8 @@ impl Walk<'_> {
             Some("error-passwordWrong") => return Err("ERROR: This password is wrong !".into()),
             Some("error-notFound") => return Err("ERROR: File not found on gofile's server".into()),
             Some("error-notPublic") => return Err("ERROR: This folder is not public".into()),
-            _ => {}
+            Some("ok") => {}
+            other => return Err(format!("ERROR: Gofile: {}", other.unwrap_or("no status"))),
         }
         let data = &answer["data"];
         if self.title.is_empty() {
@@ -91,8 +92,7 @@ impl Walk<'_> {
             self.title = if folder { str_of(data, "name").unwrap_or_default() } else { self.id }.to_owned();
         }
         let Some(children) = data["children"].as_object() else {
-            self.add(data, path);
-            return Ok(());
+            return self.add(data, path);
         };
         for child in children.values() {
             if str_of(child, "type") == Some("folder") {
@@ -103,15 +103,19 @@ impl Walk<'_> {
                 let sub = web::join(base, str_of(child, "name").unwrap_or_default());
                 self.contents(str_of(child, "id").unwrap_or_default(), &sub)?;
             } else {
-                self.add(child, path);
+                self.add(child, path)?;
             }
         }
         Ok(())
     }
 
-    fn add(&mut self, node: &Value, path: &str) {
+    fn add(&mut self, node: &Value, path: &str) -> Out<()> {
         let path = if path.is_empty() { self.title.as_str() } else { path };
         let (name, link) = (str_of(node, "name").unwrap_or_default(), str_of(node, "link").unwrap_or_default());
+        if link.is_empty() {
+            return Err("ERROR: Gofile gave no download link".into());
+        }
         self.folder.add(path, name, link, size_of(&node["size"]));
+        Ok(())
     }
 }

@@ -11,27 +11,13 @@ use plugin_kit::py;
 
 use super::capture;
 use crate::cookies;
+use crate::dispatch::TERABOX;
 use crate::out::{Files, Folder, link};
-use crate::web::{self, Out, Session, USER_AGENT, form_request, json, query_param, str_of};
+use crate::web::{self, Out, Session, USER_AGENT, form_request, json, query_param, size_of, str_of};
 
-const COOKIE_DOMAINS: &[&str] = &[
-    "terabox",
-    "1024tera",
-    "freeterabox",
-    "nephobox",
-    "4funbox",
-    "mirrobox",
-    "momerybox",
-    "gibibox",
-    "goaibox",
-    "teraboxapp",
-    "terasharelink",
-    "teraboxlink",
-    "teraboxshare",
-    "terafileshare",
-];
 const API: [(&str, &str); 4] = [("app_id", "250528"), ("web", "1"), ("channel", "dubox"), ("clienttype", "0")];
 const PAGE: usize = 200;
+const MAX_PAGES: u32 = 1000;
 const PAUSE: Duration = Duration::from_millis(300);
 
 pub fn terabox(url: &str) -> Out<Files> {
@@ -58,11 +44,9 @@ pub fn terabox(url: &str) -> Out<Files> {
 fn load_cookies() -> Option<Vec<(String, String)>> {
     let text = cookies::file("terabox.txt").or_else(|| cookies::file("cookies.txt"))?;
     let mut found: Vec<(String, String)> = Vec::new();
-    for (domain, name, value) in cookies::netscape(&text) {
-        if COOKIE_DOMAINS.iter().any(|d| domain.to_lowercase().contains(d)) {
-            found.retain(|(n, _)| n != name);
-            found.push((name.into(), value.into()));
-        }
+    for (name, value) in cookies::of(&text, TERABOX) {
+        found.retain(|(n, _)| n != name);
+        found.push((name.into(), value.into()));
     }
     found.iter().any(|(n, v)| (n == "BDUSS" || n == "ndus") && !v.is_empty()).then_some(found)
 }
@@ -90,6 +74,8 @@ fn check(data: &Value, what: &str) -> Out<()> {
         errno => Err(format!("ERROR: {what} errno={}", py(errno))),
     }
 }
+
+type Listed = (String, String, String, String, Option<u64>);
 
 struct Share {
     session: Session,
@@ -141,13 +127,13 @@ impl Share {
             ("num", "20"),
         ]);
         let info = self.get(&format!("https://www.terabox.com/api/shorturlinfo?{info_query}"), "shorturlinfo")?;
-        let mut files: Vec<(String, String, String, u64)> = Vec::new();
+        let mut files: Vec<Listed> = Vec::new();
         self.walk(None, &mut files)?;
         let missing: Vec<usize> = (0..files.len()).filter(|&i| files[i].2.is_empty()).collect();
         if !missing.is_empty() {
             let mut unresolved = Vec::new();
             for &i in &missing {
-                match self.dlink(&info, &files[i].3.to_string())? {
+                match self.dlink(&info, &files[i].3)? {
                     Some(dlink) => files[i].2 = dlink,
                     None => unresolved.push(files[i].1.clone()),
                 }
@@ -165,14 +151,14 @@ impl Share {
         let headers =
             [("Cookie", cookie.as_str()), ("User-Agent", USER_AGENT), ("Referer", "https://www.terabox.com/")];
         let mut folder = Folder::new(&headers);
-        for (path, name, url, _) in &files {
-            folder.add(path, name, url, None);
+        for (path, name, url, _, size) in &files {
+            folder.add(path, name, url, *size);
         }
         Ok(folder.finish())
     }
 
-    fn walk(&mut self, dir: Option<&str>, files: &mut Vec<(String, String, String, u64)>) -> Out<()> {
-        for page in 1.. {
+    fn walk(&mut self, dir: Option<&str>, files: &mut Vec<Listed>) -> Out<()> {
+        for page in 1..=MAX_PAGES {
             let page_number = page.to_string();
             let num = PAGE.to_string();
             let mut params = vec![
@@ -214,7 +200,8 @@ impl Share {
                     parent.trim_matches('/').to_owned(),
                     str_of(item, "server_filename").unwrap_or_default().to_owned(),
                     str_of(item, "dlink").unwrap_or_default().to_owned(),
-                    item["fs_id"].as_u64().unwrap_or_default(),
+                    py(&item["fs_id"]),
+                    size_of(&item["size"]),
                 ));
             }
             if items.len() < PAGE {

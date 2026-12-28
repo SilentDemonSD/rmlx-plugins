@@ -9,8 +9,8 @@ use rmlx_plugin_mock::http::Method;
 use rmlx_plugin_mock::types::{DirectFile, Resolved, Source};
 use rmlx_plugin_mock::{Answer, Mock, build};
 
-const PASSWORD: &str = "\n<b>This link requires a password!</b>\n- Insert <b>::</b> after the link and write the \
-                        password after the sign.\n\n<b>Example:</b> link::my password\n";
+const PASSWORD: &str = "\nThis link requires a password!\n- Insert :: after the link and write the password after \
+                        the sign.\n\nExample: link::my password\n";
 
 fn mock() -> Mock {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -134,7 +134,7 @@ async fn a_video_api_needs_its_key_and_a_quality() {
     assert_eq!(
         asked,
         "ERROR: \nProvide a quality to download the video\nAvailable Quality:\nNormal \
-         <code>https://filelions.to/abc_n</code>\nHD <code>https://filelions.to/abc_h</code>"
+         https://filelions.to/abc_n\nHD https://filelions.to/abc_h"
     );
     assert_eq!(urls(&resolve(&mut mock, &format!("{link}_h")).await.unwrap()), ["https://cdn.example/h.mp4"]);
 }
@@ -197,4 +197,100 @@ async fn a_drive_index_folder_gives_its_files_and_subfolders_or_the_indexs_messa
     answer(&mut mock, Method::Post, "https://idx.me.workers.dev/0:/", locked);
     let error = resolve(&mut mock, "https://idx.me.workers.dev/0:/").await.unwrap_err();
     assert_eq!(error, "ERROR: This folder needs a password.");
+}
+
+#[tokio::test]
+async fn gofile_refuses_an_unknown_status_and_a_file_without_a_link() {
+    let mut mock = mock();
+    answer(&mut mock, Method::Post, "https://api.gofile.io/accounts", r#"{"status":"ok","data":{"token":"T"}}"#);
+    let limited = r#"{"status":"error-rateLimit","data":{}}"#;
+    answer(&mut mock, Method::Get, "https://api.gofile.io/contents/abc?cache=true", limited);
+    let bare = r#"{"status":"ok","data":{"type":"file","name":"a.mkv","link":""}}"#;
+    answer(&mut mock, Method::Get, "https://api.gofile.io/contents/def?cache=true", bare);
+
+    let error = resolve(&mut mock, "https://gofile.io/d/abc").await.unwrap_err();
+    assert_eq!(error, "ERROR: Gofile: error-rateLimit");
+    let error = resolve(&mut mock, "https://gofile.io/d/def").await.unwrap_err();
+    assert_eq!(error, "ERROR: Gofile gave no download link");
+}
+
+#[tokio::test]
+async fn terabox_keeps_each_size_and_sends_only_its_own_cookies() {
+    let mut mock = mock();
+    let jar = ".evilterabox.example\tTRUE\t/\tTRUE\t0\tstolen\tx\n.terabox.com\tTRUE\t/\tTRUE\t0\tndus\tv\n";
+    std::fs::write(mock.fakes.data_folder.join("terabox.txt"), jar).unwrap();
+    answer(&mut mock, Method::Get, "https://www.terabox.com/sharing/link?surl=abc", r#"fn("AB12")"#);
+    let api = "app_id=250528&web=1&channel=dubox&clienttype=0&jsToken=AB12";
+    let info = format!("https://www.terabox.com/api/shorturlinfo?{api}&shorturl=1abc&root=1&page=1&num=20");
+    answer(&mut mock, Method::Get, &info, r#"{"errno":0}"#);
+    let list = format!(
+        "https://dm.terabox.com/share/list?{api}&pcftoken=0&shorturl=abc&page=1&num=200&by=name&order=asc&scene=&root=1"
+    );
+    let items = r#"{"errno":0,"list":[{"isdir":0,"path":"/a.mkv","server_filename":"a.mkv",
+        "dlink":"https://d.terabox.com/a","fs_id":"7","size":"1234"}]}"#;
+    answer(&mut mock, Method::Get, &list, items);
+
+    let files = resolve(&mut mock, "https://terabox.com/s/1abc").await.unwrap();
+    assert_eq!(files[0].size, Some(1234));
+    assert_eq!(files[0].headers[0], ("Cookie".to_owned(), "ndus=v".to_owned()));
+}
+
+#[tokio::test]
+async fn a_mediafire_folder_is_read_to_its_last_chunk_and_never_loops() {
+    let mut mock = mock();
+    let api = "https://www.mediafire.com/api/1.5/folder";
+    let info = r#"{"response":{"folder_info":{"folderkey":"KEY","name":"Top"}}}"#;
+    answer(&mut mock, Method::Post, &format!("{api}/get_info.php"), info);
+    let chunk = |kind: &str, n: u32| {
+        format!(
+            "{api}/get_content.php?content_type={kind}&folder_key=KEY&response_format=json&chunk={n}&chunk_size=1000"
+        )
+    };
+    let again = r#"{"response":{"folder_content":{"folders":[{"folderkey":"KEY","name":"again"}]}}}"#;
+    answer(&mut mock, Method::Get, &chunk("folders", 1), again);
+    for (n, name, more) in [(1, "a", "yes"), (2, "b", "no")] {
+        let page = format!("https://www.mediafire.com/file/{name}");
+        let files = format!(
+            r#"{{"response":{{"folder_content":{{"more_chunks":"{more}","files":[
+                {{"filename":"{name}","size":"1","links":{{"normal_download":"{page}"}}}}]}}}}}}"#
+        );
+        answer(&mut mock, Method::Get, &chunk("files", n), &files);
+        let button = format!(r#"<a id="downloadButton" href="https://download1.mediafire.com/{name}">"#);
+        answer(&mut mock, Method::Get, &page, &button);
+    }
+    let files = resolve(&mut mock, "https://www.mediafire.com/folder/KEY/top").await.unwrap();
+    assert_eq!(urls(&files), ["https://download1.mediafire.com/a", "https://download1.mediafire.com/b"]);
+
+    let looping = "https://www.mediafire.com/file/loop";
+    let link = r#"<a aria-label="Download file" href="//www.mediafire.com/file/loop">"#;
+    answer(&mut mock, Method::Get, looping, link);
+    let error = resolve(&mut mock, looping).await.unwrap_err();
+    assert_eq!(error, "ERROR: No links found in this page Try Again");
+}
+
+#[tokio::test]
+async fn a_linkbox_folder_without_an_id_is_an_error() {
+    let mut mock = mock();
+    let api = "https://www.linkbox.to/api/file/share_out_list?shareToken=tok&pageSize=1000&pid=0";
+    answer(&mut mock, Method::Get, api, r#"{"data":{"dirName":"d","list":[{"type":"dir","name":"sub"}]}}"#);
+    let error = resolve(&mut mock, "https://linkbox.to/a/s/tok").await.unwrap_err();
+    assert_eq!(error, "ERROR: Folder id not found");
+}
+
+#[tokio::test]
+async fn a_send_cm_id_link_takes_its_password_off_the_id() {
+    let mut mock = mock();
+    answer(&mut mock, Method::Post, "https://send.cm/", "");
+    let error = resolve(&mut mock, "https://send.cm/abc::pw").await.unwrap_err();
+    assert_eq!(error, format!("ERROR:\n{PASSWORD}"));
+}
+
+#[tokio::test]
+async fn a_long_answer_is_cut_in_the_error() {
+    let mut mock = mock();
+    let url = "https://www.swisstransfer.com/api/links/abc".to_owned();
+    let body = "x".repeat(1000).into_bytes();
+    mock.fakes.answers.push(Answer { method: Method::Get, url, status: 500, headers: Vec::new(), body });
+    let error = resolve(&mut mock, "https://www.swisstransfer.com/d/abc").await.unwrap_err();
+    assert_eq!(error, format!("ERROR: Error fetching file details 500, {}...", "x".repeat(200)));
 }

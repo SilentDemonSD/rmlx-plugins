@@ -2,7 +2,7 @@ name = "direct_links"
 version = "0.1.0"
 kind = "resolver"
 api = "0.3"
-description = "Direct links from file hosts, as WZML-X's direct-link generator makes them"
+description = "Turn file-host links into direct downloads, as WZML-X's direct-link generator does"
 author = "RMLX"
 permissions = [
     "fs:plugin-data",
