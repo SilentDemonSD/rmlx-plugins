@@ -1,7 +1,7 @@
 //! Requests and URLs for the sites. `Session`: carries headers and cookies from answer to request; `form_request`,
 //! `query`, `encode`: build forms and queries; `net`: a request error as text; `location`: a redirect's full target;
 //! `json`, `str_of`, `size_of`: read answers; `password`: splits `link::password`; `host`, `path`, `last_segment`,
-//! `query_param`, `join`: take links and paths apart.
+//! `query_param`, `decode`, `join`: take links and paths apart.
 
 use rmlx_plugin_api::http::{Request, Response};
 use rmlx_plugin_api::log::{Level, log};
@@ -162,6 +162,10 @@ pub fn path(url: &str) -> &str {
 pub fn query_param(url: &str, name: &str) -> Option<String> {
     let query = url.split_once('?')?.1.split('#').next()?;
     query.split('&').filter_map(|pair| pair.split_once('=')).find(|(k, _)| *k == name).map(|(_, v)| decode_query(v))
+}
+
+pub fn decode(segment: &str) -> String {
+    decode_query(&segment.replace('+', "%2B"))
 }
 
 fn decode_query(value: &str) -> String {

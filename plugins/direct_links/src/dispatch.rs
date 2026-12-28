@@ -2,7 +2,7 @@
 //! answers for sites that shut down, and refuses an unknown host so the link is kept as it is.
 
 use crate::out::Files;
-use crate::sites::{cloud, forms, gofile, hosts, linkbox, mediafire, protected, redirects, terabox, video};
+use crate::sites::{cloud, forms, gofile, hosts, index, linkbox, mediafire, protected, redirects, terabox, video};
 use crate::web::{self, Out};
 
 const TERABOX: &[&str] = &[
@@ -96,6 +96,12 @@ const RIP: &[&str] = &[
     "upvid.cc",
     "uptobox.com",
     "uptobox.fr",
+    "antfiles.com",
+    "fembed.com",
+    "sbembed.com",
+    "sbplay.org",
+    "streamsb.net",
+    "watchsb.com",
 ];
 
 pub fn resolve(link: &str) -> Out<Files> {
@@ -182,6 +188,8 @@ pub fn resolve(link: &str) -> Out<Files> {
         video::streamhub(link)
     } else if any(LINKBOX) {
         linkbox::linkbox(link)
+    } else if domain.ends_with(".workers.dev") && index::is_folder(link) {
+        index::folder(link)
     } else if any(RIP) {
         Err(format!("ERROR: R.I.P {domain}"))
     } else {

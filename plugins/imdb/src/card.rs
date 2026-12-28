@@ -122,6 +122,8 @@ pub fn fields(title: &Value, digits: &str) -> Vec<(&'static str, String)> {
         ("cast", not(list_to_str(&credits(title, "cast")), "N/A")),
         ("runtime", not(readable_time(minutes * 60), "N/A")),
         ("countries", not(list_to_hash(&countries, false), "N/A")),
+        ("certificates", or(&title["certificate"]["rating"], "N/A")),
+        ("distributors", "N/A".into()),
         ("languages", not(list_to_hash(&languages, false), "N/A")),
         ("director", not(list_to_str(&credits(title, "director")), "N/A")),
         ("writer", not(list_to_str(&credits(title, "writer")), "N/A")),

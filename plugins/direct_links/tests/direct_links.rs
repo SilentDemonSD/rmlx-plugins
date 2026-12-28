@@ -107,6 +107,9 @@ async fn a_cookie_file_in_the_data_folder_is_sent() {
 async fn a_dead_site_says_so_and_an_unknown_one_keeps_the_link() {
     let mut mock = mock();
     assert_eq!(resolve(&mut mock, "https://uptobox.com/abc").await.unwrap_err(), "ERROR: R.I.P uptobox.com");
+    assert_eq!(resolve(&mut mock, "https://fembed.com/v/abc").await.unwrap_err(), "ERROR: R.I.P fembed.com");
+    let page = "https://my.workers.dev/about/";
+    assert!(resolve(&mut mock, page).await.unwrap_err().starts_with("No Direct link function found"));
     let unknown = resolve(&mut mock, "https://example.com/abc").await.unwrap_err();
     assert_eq!(unknown, "No Direct link function found for https://example.com/abc");
     assert!(mock.fakes.requests.is_empty());
@@ -167,4 +170,31 @@ async fn send_cm_gives_the_redirect_with_a_referer_and_asks_for_a_locked_files_p
     let files = resolve(&mut mock, "https://send.cm/d/abc::pw").await.unwrap();
     assert_eq!(urls(&files), [target]);
     assert_eq!(files[0].headers, [("Referer".to_owned(), "https://send.cm/".to_owned())]);
+}
+
+#[tokio::test]
+async fn a_drive_index_folder_gives_its_files_and_subfolders_or_the_indexs_message() {
+    let mut mock = mock();
+    let root = r#"{"nextPageToken":null,"curPageIndex":0,"data":{"files":[
+        {"name":"a b.mkv","mimeType":"video/x-matroska","size":"10","link":"/download.aspx?file=X&mac=Y"},
+        {"name":"Extra s","mimeType":"application/vnd.google-apps.folder"}]}}"#;
+    answer(&mut mock, Method::Post, "https://idx.me.workers.dev/0:/My%20Show/", root);
+    let extras = r#"{"nextPageToken":null,"data":{"files":[
+        {"name":"c.mkv","mimeType":"video/x-matroska","link":"https://dl.example/c"}]}}"#;
+    answer(&mut mock, Method::Post, "https://idx.me.workers.dev/0:/My%20Show/Extra%20s/", extras);
+    let files = resolve(&mut mock, "https://idx.me.workers.dev/0:/My%20Show/").await.unwrap();
+    let got: Vec<_> = files.iter().map(|f| (f.path.as_deref(), f.name.as_deref(), f.url.as_str(), f.size)).collect();
+    assert_eq!(
+        got,
+        [
+            (Some("My Show"), Some("a b.mkv"), "https://idx.me.workers.dev/download.aspx?file=X&mac=Y", Some(10)),
+            (Some("My Show/Extra s"), Some("c.mkv"), "https://dl.example/c", None),
+        ]
+    );
+
+    mock.fakes.answers.clear();
+    let locked = r#"{"error":{"code":401,"message":"This folder needs a password."}}"#;
+    answer(&mut mock, Method::Post, "https://idx.me.workers.dev/0:/", locked);
+    let error = resolve(&mut mock, "https://idx.me.workers.dev/0:/").await.unwrap_err();
+    assert_eq!(error, "ERROR: This folder needs a password.");
 }
