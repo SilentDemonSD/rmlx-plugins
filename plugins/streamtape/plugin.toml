@@ -1,0 +1,23 @@
+name = "streamtape"
+version = "0.1.0"
+kind = "uploader"
+api = "0.3"
+author = "RMLX"
+description = "Upload videos to Streamtape, as WZML-X's DDL upload does"
+permissions = [
+    "fs:task",
+    "net:api.streamtape.com",
+    "net:tapecontent.net",
+    "net:*.tapecontent.net",
+    "net:api.telegra.ph",
+]
+
+[config_schema.login]
+type = "string"
+secret = true
+description = "Streamtape API login, from Account Settings on the site"
+
+[config_schema.key]
+type = "string"
+secret = true
+description = "Streamtape API key, from Account Settings on the site"

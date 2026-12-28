@@ -33,7 +33,8 @@ Each plugin runs in a sandbox. It can reach only what its `plugin.toml` lists an
 |:--|:--|:--|:--|
 | [`alldebrid`](plugins/alldebrid) | With `-ad`, downloads a link, magnet or `.torrent` file through AllDebrid | `api_key` | `net:api.alldebrid.com` |
 | [`debrid_link`](plugins/debrid_link) | Downloads links from the hosts Debrid-Link supports through your account | `api_key` | `net:debrid-link.com` |
-| [`direct_links`](plugins/direct_links) | Turns pages on MediaFire, Gofile, 1fichier, TeraBox and many other hosts into direct downloads | Nothing for most hosts. See [below](#direct_links) | The hosts in its [`plugin.toml`](plugins/direct_links/plugin.toml)<br>`fs:plugin-data` |
+| [`direct_links`](plugins/direct_links) | Turns pages on MediaFire, Gofile, 1fichier, TeraBox and many other hosts into direct downloads. Folders on Google Drive Index sites at `workers.dev` too | Nothing for most hosts. See [below](#direct_links) | The hosts in its [`plugin.toml`](plugins/direct_links/plugin.toml)<br>`fs:plugin-data` |
+| [`real_debrid`](plugins/real_debrid) | Downloads links from the hosts Real-Debrid supports through your account | `api_key` | `net:api.real-debrid.com` |
 | [`shortener_bypass`](plugins/shortener_bypass) | Opens `ouo.io` and `ouo.press` short links | Not in the marketplace: both sites currently block it | `net:ouo.io`<br>`net:*.ouo.io` |
 
 <a id="direct_links"></a>
@@ -47,6 +48,7 @@ Each plugin runs in a sandbox. It can reach only what its `plugin.toml` lists an
 | HxFile | Your login cookies in `hxfile.txt` |
 | FileLions | An API key in the `filelion_api` setting |
 | StreamWish | An API key in the `streamwish_api` setting |
+| Google Drive Index | Only if the folder has a password: add `::password` after the link |
 
 Some hosts block bots or change their pages, so a link can still fail.
 
@@ -64,6 +66,7 @@ These add hosts to `/uphoster`. Each takes a file or a whole folder. In the bot,
 | [`devuploads`](plugins/devuploads) | A Telegraph page of DevUploads links | `DEVUPLOADS_KEY`<br>Optional: `DEVUPLOADS_FOLDER` | `fs:task`<br>`net:devuploads.com`<br>`net:*.devuploads.com`<br>`net:api.telegra.ph` |
 | [`gofile`](plugins/gofile) | A public folder on Gofile | `GOFILE_TOKEN`<br>Optional: `GOFILE_FOLDER_ID`, `GOFILE_AUTO_CREATE_FOLDER` | `fs:task`<br>`net:api.gofile.io`<br>`net:*.gofile.io` |
 | [`pixeldrain`](plugins/pixeldrain) | A list on PixelDrain | `PIXELDRAIN_KEY` | `fs:task`<br>`net:pixeldrain.com` |
+| [`streamtape`](plugins/streamtape) | A Telegraph page of Streamtape links. Videos only: other files are skipped | `login` and `key` in the plugin's settings. The bot can't pick this host yet | `fs:task`<br>`net:api.streamtape.com`<br>`net:tapecontent.net`<br>`net:*.tapecontent.net`<br>`net:api.telegra.ph` |
 | [`vikingfile`](plugins/vikingfile) | A Telegraph page of VikingFile links | Nothing<br>Optional: `VIKINGFILE_HASH`, `VIKINGFILE_FOLDER` | `fs:task`<br>`net:vikingfile.com`<br>`net:*.vikingfile.com`<br>`net:api.telegra.ph` |
 
 ## Install

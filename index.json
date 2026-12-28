@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/SilentDemonSD/WZML-X/wzv3-dev/plugins/index.schema.json",
-  "updated": "2026-12-12",
+  "updated": "2026-12-28",
   "plugins": [
     {
       "id": "alldebrid",
@@ -147,6 +147,18 @@
       "repo": "SilentDemonSD/rmlx-plugins"
     },
     {
+      "id": "real_debrid",
+      "name": "Real-Debrid",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Direct links from Real-Debrid for the hosts it supports",
+      "tags": [
+        "resolver",
+        "download"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
       "id": "speedtest",
       "name": "Speedtest",
       "version": "0.1.0",
@@ -155,6 +167,18 @@
       "tags": [
         "utility",
         "network"
+      ],
+      "repo": "SilentDemonSD/rmlx-plugins"
+    },
+    {
+      "id": "streamtape",
+      "name": "Streamtape",
+      "version": "0.1.0",
+      "author": "RMLX",
+      "description": "Upload videos to Streamtape, as WZML-X's DDL upload does",
+      "tags": [
+        "uploader",
+        "upload"
       ],
       "repo": "SilentDemonSD/rmlx-plugins"
     },

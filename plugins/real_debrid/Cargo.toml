@@ -1,0 +1,24 @@
+[package]
+name = "real_debrid"
+version = "0.1.0"
+description = "Direct links from Real-Debrid for the hosts it supports, as WZML-X's REAL_DEBRID_API does"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugin-kit.workspace = true
+rmlx-plugin-api.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+rmlx-plugin-mock.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

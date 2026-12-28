@@ -14,8 +14,10 @@ members = [
     "plugins/mydramalist",
     "plugins/nzb_search",
     "plugins/pixeldrain",
+    "plugins/real_debrid",
     "plugins/shortener_bypass",
     "plugins/speedtest",
+    "plugins/streamtape",
     "plugins/vikingfile",
 ]
 
