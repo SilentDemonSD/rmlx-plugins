@@ -22,8 +22,8 @@ Each plugin runs in a sandbox. It can reach only what its `plugin.toml` lists an
 |:--|:--|:--|:--|
 | [`anilist`](plugins/anilist) | `/anime`, `/character` and `/manga` search AniList. `/animehelp` explains them | Nothing | `net:graphql.anilist.co`<br>`net:img.anili.st` |
 | [`imdb`](plugins/imdb) | `/imdb` finds a title by name or IMDb ID and posts a card you can restyle | Nothing | `net:api.graphql.imdb.com` |
-| [`mediainfo`](plugins/mediainfo) | `/mediainfo` puts a file's media details on a Telegraph page, from a replied file or a direct link | Nothing | `net:*` |
-| [`mydramalist`](plugins/mydramalist) | `/mdl` searches MyDramaList and posts a card, through the Kuryana API | Nothing | `net:kuryana.vercel.app` |
+| [`mediainfo`](plugins/mediainfo) | `/mediainfo` puts a file's media details on a Telegraph page, from a replied file or a direct link. It reads only the start of a link or a large file | Nothing | `net:*` |
+| [`mydramalist`](plugins/mydramalist) | `/mdl` searches MyDramaList and posts a card, through the Kuryana API | The Kuryana API, run by others. It was down in December 2026, so the plugin can't answer until it is back | `net:kuryana.vercel.app` |
 | [`nzb_search`](plugins/nzb_search) | `/nzbsearch` searches Usenet indexers and lists the results on a Telegraph page | Your own NZBHydra at a public address: `hydra_url` and `hydra_api_key` | `net:*` |
 | [`speedtest`](plugins/speedtest) | `/speedtest` measures the server's speed with speedtest.net | Nothing | `net:*` |
 
@@ -48,7 +48,9 @@ Each plugin runs in a sandbox. It can reach only what its `plugin.toml` lists an
 | FileLions | An API key in the `filelion_api` setting |
 | StreamWish | An API key in the `streamwish_api` setting |
 
-Cookie files are in the Netscape `cookies.txt` format. Put them in the plugin's folder, `data/plugins/direct_links/`.
+Some hosts block bots or change their pages, so a link can still fail.
+
+Cookie files are in the Netscape `cookies.txt` format. Put them in `plugins/direct_links/data/`, inside the bot's data folder.
 
 </details>
 
@@ -71,14 +73,13 @@ These add hosts to `/uphoster`. Each takes a file or a whole folder. In the bot,
 3. As the owner, check what it asks for and choose **Approve**.
 4. Send `/restart`. The plugin loads when the bot is back.
 
-To install without the marketplace, choose **Install**, then **From GitHub**, and send one of these:
+To install without the marketplace, choose **Install**, then **From GitHub**, and send the plugin's name and version like this:
 
 ```text
-SilentDemonSD/rmlx-plugins
 SilentDemonSD/rmlx-plugins@gofile-v0.1.0
 ```
 
-The second form picks one plugin and one version. A plugin's own settings, such as `api_key`, are in `/plugins` under its name.
+A plugin's own settings, such as `api_key`, are in `/plugins` under its name.
 
 ## Build and test
 
@@ -90,7 +91,7 @@ just dist imdb       # dist/imdb/: imdb.wasm, imdb.plugin.toml and SHA256SUMS
 cargo test -p imdb   # one plugin's test
 ```
 
-Tests run each built plugin on a mock host with recorded answers, so they never contact a real site.
+Tests run each built plugin on a mock host with recorded answers. They never contact a real site.
 
 | Path | What it is |
 |:--|:--|
