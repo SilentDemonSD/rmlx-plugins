@@ -122,7 +122,7 @@ Put a helper in `kit/` when a second plugin needs it.
 4. Add a row to the right table in `README.md`: what it does, what the owner must set, and every permission.
 5. Run `just check` and commit `Cargo.lock` too.
 
-**New uploaders:** the bot can't pick a new one yet. `/uphoster` knows `gofile`, `buzzheavier`, `pixeldrain`, `devuploads`, `vikingfile` and `streamtape` only, and passes their keys in `job.destination`. A new uploader reads its keys from its own `[config_schema]`, as `streamtape` can too. Say in the README that the bot can't pick it yet.
+**New uploaders:** the bot offers every uploader plugin in `/uphoster` under its name. It passes its own keys in `job.destination` for `gofile`, `buzzheavier`, `pixeldrain`, `devuploads`, `vikingfile` and `streamtape` only. A new uploader reads its keys from its own `[config_schema]`, as `streamtape` can too.
 
 **A resolver's priority:** the highest wins. `direct_links` and `alldebrid` use 10, `real_debrid` 15 and `debrid_link` 20. An error the user should see starts with `ERROR:`. On any other error the bot keeps the link as it is.
 
