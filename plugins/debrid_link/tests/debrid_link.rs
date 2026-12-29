@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::manifest::Value;
-use rmlx_plugin_mock::types::{Resolved, Source};
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::manifest::Value;
+use rmlx_plugin_template::types::{Resolved, Source};
+use rmlx_plugin_template::{Answer, Mock, build};
 
 #[tokio::test]
 async fn with_a_key_it_takes_a_link_first_and_gives_a_lists_files_with_their_folder() {

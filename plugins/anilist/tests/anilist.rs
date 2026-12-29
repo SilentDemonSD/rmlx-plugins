@@ -5,9 +5,9 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::types::{Action, ButtonPress, Invocation, Reply};
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::types::{Action, ButtonPress, Invocation, Reply};
+use rmlx_plugin_template::{Answer, Mock, build};
 
 const GRAPHQL: &str = "https://graphql.anilist.co";
 

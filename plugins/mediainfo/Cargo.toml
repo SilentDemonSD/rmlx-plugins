@@ -18,7 +18,7 @@ revelo.workspace = true
 revelo-export.workspace = true
 
 [dev-dependencies]
-rmlx-plugin-mock.workspace = true
+rmlx-plugin-template.workspace = true
 tokio.workspace = true
 serde_json.workspace = true
 

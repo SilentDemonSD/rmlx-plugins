@@ -32,8 +32,8 @@ publish = false
 [workspace.dependencies]
 md5 = "0.8.0"
 plugin-kit = { path = "kit" }
-rmlx-plugin-api = "0.3.1"
-rmlx-plugin-mock = "0.3.1"
+rmlx-plugin-api = "0.3.2"
+rmlx-plugin-template = "0.3.2"
 revelo = { version = "0.5.7", default-features = false }
 revelo-export = "0.5.7"
 roxmltree = "0.21.2"

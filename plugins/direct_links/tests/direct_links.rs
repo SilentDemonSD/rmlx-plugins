@@ -5,9 +5,9 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::types::{DirectFile, Resolved, Source};
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::types::{DirectFile, Resolved, Source};
+use rmlx_plugin_template::{Answer, Mock, build};
 
 const PASSWORD: &str = "\nThis link requires a password!\n- Insert :: after the link and write the password after \
                         the sign.\n\nExample: link::my password\n";
@@ -117,7 +117,7 @@ async fn a_dead_site_says_so_and_an_unknown_one_keeps_the_link() {
 
 #[tokio::test]
 async fn a_video_api_needs_its_key_and_a_quality() {
-    use rmlx_plugin_mock::manifest::Value;
+    use rmlx_plugin_template::manifest::Value;
 
     let mut mock = mock();
     let link = "https://filelions.to/v/abc";

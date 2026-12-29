@@ -2,7 +2,7 @@
 
 > The official plugins of RMLX, a Telegram bot that mirrors and leeches files. Each one is a sandboxed WebAssembly component written in Rust: a command, a link resolver or an upload host. Coding agents: read `AGENTS.md` to change or add a plugin here, or use the template to start one in its own repository.
 
-You can build and test plugins today: [`rmlx-plugin-api`](https://crates.io/crates/rmlx-plugin-api) and [`rmlx-plugin-mock`](https://crates.io/crates/rmlx-plugin-mock) are on crates.io. The RMLX bot itself isn't released yet.
+You can build and test plugins today: [`rmlx-plugin-api`](https://crates.io/crates/rmlx-plugin-api) (the SDK) and [`rmlx-plugin-template`](https://crates.io/crates/rmlx-plugin-template) (the test kit) are on crates.io. The RMLX bot itself isn't released yet.
 
 ## Guides
 

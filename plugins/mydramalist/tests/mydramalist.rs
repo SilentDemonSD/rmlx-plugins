@@ -4,8 +4,8 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::types::{Action, ButtonPress, Invocation};
-use rmlx_plugin_mock::{Mock, build};
+use rmlx_plugin_template::types::{Action, ButtonPress, Invocation};
+use rmlx_plugin_template::{Mock, build};
 
 const API: &str = "https://kuryana.vercel.app";
 

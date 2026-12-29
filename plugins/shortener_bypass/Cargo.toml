@@ -16,7 +16,7 @@ plugin-kit.workspace = true
 rmlx-plugin-api.workspace = true
 
 [dev-dependencies]
-rmlx-plugin-mock.workspace = true
+rmlx-plugin-template.workspace = true
 tokio.workspace = true
 
 [lints]

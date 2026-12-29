@@ -4,7 +4,7 @@ The official plugins of [RMLX](https://github.com/SilentDemonSD/RMLX), a Telegra
 
 This page covers this repository: the layout, the shared `kit`, and how to add or change a plugin. The plugin API itself (functions, types, `plugin.toml`, limits, the mock host, common errors) is in [the guide of rmlx-plugin-template](https://github.com/SilentDemonSD/rmlx-plugin-template/blob/main/AGENTS.md.liquid). Read it first. If you can't open it, read the plugin named under [Which plugin to copy](#which-plugin-to-copy).
 
-> **Good to know:** the plugin crates `rmlx-plugin-api` and `rmlx-plugin-mock` are on crates.io, so you can build and test a plugin today. The RMLX bot itself isn't released yet, so you can't run one in a bot yet. If cargo can't fetch the crates, stop and say so: don't write your own.
+> **Good to know:** the plugin crates `rmlx-plugin-api` (the SDK) and `rmlx-plugin-template` (the test kit) are on crates.io, so you can build and test a plugin today. The RMLX bot itself isn't released yet, so you can't run one in a bot yet. If cargo can't fetch the crates, stop and say so: don't write your own.
 
 A plugin doesn't have to live here. For one in its own repository, generate a project from [rmlx-plugin-template](https://github.com/SilentDemonSD/rmlx-plugin-template).
 
@@ -156,5 +156,5 @@ Only when you are asked to. The tag is `<name>-v<version>`, such as `gofile-v0.1
 - Ask for the narrowest `permissions`. `net:*` is only for a plugin whose user or owner gives the address.
 - Keys, tokens and cookies are settings with `secret = true`. Never put one in code, a log line, an error, a test or the README.
 - Tests never contact a real site.
-- Don't change the `rmlx-plugin-api` and `rmlx-plugin-mock` lines in `Cargo.toml`.
+- Don't change the `rmlx-plugin-api` and `rmlx-plugin-template` lines in `Cargo.toml`.
 - Don't tag, push or publish unless you were asked to.

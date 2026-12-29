@@ -4,9 +4,9 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::types::{Action, ButtonPress, Invocation};
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::types::{Action, ButtonPress, Invocation};
+use rmlx_plugin_template::{Answer, Mock, build};
 
 fn graphql(mock: &mut Mock, body: Vec<u8>) {
     let url = "https://api.graphql.imdb.com/".into();

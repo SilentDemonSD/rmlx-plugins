@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::types::Invocation;
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::types::Invocation;
+use rmlx_plugin_template::{Answer, Mock, build};
 
 fn post(url: &str, body: &str) -> Answer {
     Answer { method: Method::Post, url: url.into(), status: 200, headers: Vec::new(), body: body.into() }

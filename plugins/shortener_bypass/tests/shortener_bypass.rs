@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::types::{Resolved, Source};
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::types::{Resolved, Source};
+use rmlx_plugin_template::{Answer, Mock, build};
 
 fn answer(method: Method, url: &str, status: u16, headers: &[(&str, &str)], body: &str) -> Answer {
     let headers = headers.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect();

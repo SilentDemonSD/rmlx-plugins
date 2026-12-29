@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::types::Invocation;
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::types::Invocation;
+use rmlx_plugin_template::{Answer, Mock, build};
 
 const CONFIG: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <settings>

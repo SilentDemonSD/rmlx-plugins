@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::manifest::Value;
-use rmlx_plugin_mock::types::{Resolved, Source};
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::manifest::Value;
+use rmlx_plugin_template::types::{Resolved, Source};
+use rmlx_plugin_template::{Answer, Mock, build};
 
 fn answer(mock: &mut Mock, method: Method, url: &str, body: &str) {
     let body = body.as_bytes().to_vec();
@@ -18,7 +18,7 @@ async fn a_link_unlocks_a_bad_key_says_so_and_a_seedless_magnet_times_out_and_is
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let wasm = build(&dir.join("../../Cargo.toml"), "alldebrid").unwrap();
     let mut mock = Mock::load(&wasm, &std::fs::read_to_string(dir.join("plugin.toml")).unwrap()).unwrap();
-    let error = |r: Result<_, rmlx_plugin_mock::types::Error>| r.map(drop).unwrap_err().detail;
+    let error = |r: Result<_, rmlx_plugin_template::types::Error>| r.map(drop).unwrap_err().detail;
 
     let link = Source::Url("https://rapidgator.net/file/x".into());
     let unlock =

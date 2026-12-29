@@ -20,5 +20,5 @@ rmlx-plugin-api.workspace = true
 roxmltree.workspace = true
 
 [dev-dependencies]
-rmlx-plugin-mock.workspace = true
+rmlx-plugin-template.workspace = true
 tokio.workspace = true

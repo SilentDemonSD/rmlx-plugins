@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::manifest::Value;
-use rmlx_plugin_mock::types::Invocation;
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::manifest::Value;
+use rmlx_plugin_template::types::Invocation;
+use rmlx_plugin_template::{Answer, Mock, build};
 
 const HYDRA: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>NZBHydra2</title>

@@ -5,8 +5,8 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::{Answer, Mock, build};
 
 fn load() -> Mock {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"));

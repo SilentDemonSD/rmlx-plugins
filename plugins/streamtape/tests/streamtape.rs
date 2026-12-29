@@ -5,9 +5,9 @@
 
 use std::path::Path;
 
-use rmlx_plugin_mock::http::Method;
-use rmlx_plugin_mock::manifest::Value;
-use rmlx_plugin_mock::{Answer, Mock, build};
+use rmlx_plugin_template::http::Method;
+use rmlx_plugin_template::manifest::Value;
+use rmlx_plugin_template::{Answer, Mock, build};
 
 const API: &str = "https://api.streamtape.com/file";
 const KEYS: &str = r#"{"STREAMTAPE_LOGIN":"LOGIN77","STREAMTAPE_KEY":"KEY99"}"#;
